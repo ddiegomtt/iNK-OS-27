@@ -182,6 +182,16 @@ local ffi = require("ffi")
 local covers, count = {}, 0
 M.cache_dir = nil
 
+-- Memoria de un búfer de 8 bits sin girar ni invertir (nil si es de otro tipo).
+function M.raw(bb)
+    local ok, p, stride = pcall(function()
+        local BB = require("ffi/blitbuffer")
+        if bb:getType() ~= BB.TYPE_BB8 or bb:getRotation() ~= 0 or bb:getInverse() ~= 0 then return end
+        return ffi.cast("uint8_t *", bb.data), tonumber(bb.stride)
+    end)
+    if ok then return p, stride end
+end
+
 local function disk_path(id)
     if not M.cache_dir then return nil end
     return M.cache_dir .. "/" .. id:gsub("[^%w_%-]", "_") .. ".bin"
@@ -231,9 +241,14 @@ function M.stampCached(bb, BlitBuffer, x0, y0, w, h, gray, key, draw)
             dark:fill(BlitBuffer.Color8(0x00))
             draw(dark)
             local xs, ys, cv, n = {}, {}, {}, 0
+            local rt, st = M.raw(tmp)
+            local rd, sd = M.raw(dark)
             for j = 0, h - 1 do
                 for i = 0, w - 1 do
-                    local cov = clamp(1 - (get(tmp, i, j) - get(dark, i, j)) / 255, 0, 1)
+                    local a, b
+                    if rt and rd then a, b = rt[j * st + i], rd[j * sd + i] else a, b = get(tmp, i, j), get(dark, i, j) end
+                    local cov = 1 - (a - b) / 255
+                    cov = cov < 0 and 0 or (cov > 1 and 1 or cov)
                     if cov > 0 then
                         n = n + 1
                         xs[n], ys[n], cv[n] = i, j, floor(cov * 255 + 0.5)
@@ -251,11 +266,17 @@ function M.stampCached(bb, BlitBuffer, x0, y0, w, h, gray, key, draw)
     end
     local bw, bh = bb:getWidth(), bb:getHeight()
     local xs, ys, cv = list.xs, list.ys, list.cv
+    local rb, sb = M.raw(bb)
     for k = 0, list.n - 1 do
         local x, y = x0 + xs[k], y0 + ys[k]
         if x >= 0 and y >= 0 and x < bw and y < bh then
-            local base = get(bb, x, y)
-            bb:setPixel(x, y, BlitBuffer.Color8(floor(base + (gray - base) * cv[k] / 255 + 0.5)))
+            if rb then
+                local base = rb[y * sb + x]
+                rb[y * sb + x] = floor(base + (gray - base) * cv[k] / 255 + 0.5)
+            else
+                local base = get(bb, x, y)
+                bb:setPixel(x, y, BlitBuffer.Color8(floor(base + (gray - base) * cv[k] / 255 + 0.5)))
+            end
         end
     end
 end

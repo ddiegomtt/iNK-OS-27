@@ -206,7 +206,8 @@ function M.install(c, expect)
     local function icon(bb, spec, cx, cy, size, gray, height)
         height = height or size
         local x, y = cx - floor(size / 2), cy - floor(height / 2)
-        Glass.stamp(bb, BlitBuffer, x, y, size, height, gray or WHITE, function(tmp)
+        local key = "cc:" .. tostring(spec.file or spec.name or ("g" .. tostring(spec.glyph)))
+        Glass.stampCached(bb, BlitBuffer, x, y, size, height, gray or WHITE, key, function(tmp)
             local drawn = false
             if spec.file or spec.name then
                 drawn = pcall(function()
@@ -384,21 +385,35 @@ function M.install(c, expect)
                 if max(ring, bar) >= 0.5 then return BLACK end
             end)
         end
-        Glass.stamp(bb, BlitBuffer, x, y, d, d, WHITE, function(tmp)
+        Glass.stampCached(bb, BlitBuffer, x, y, d, d, WHITE, "ccpower", function(tmp)
             for _, q in ipairs(cache[key]) do tmp:paintRect(q.x, q.y, q.w, q.h, Color8(BLACK)) end
         end)
     end
 
     -- Capa fija: fondo desenfocado y todo el vidrio que no cambia. Se calcula
     -- una vez, así arrastrar un deslizador no la rehace.
+    -- Sin Liquid Glass (lo normal) la capa de vidrio es siempre la misma para un
+    -- mismo diseño: se arma una vez y cada apertura solo la copia.
+    local flat = {}
     function Center:buildBase()
         local w, h, L = self.dimen.w, self.dimen.h, self.L
+        local liquid = G_reader_settings:isTrue("ink_liquid_glass") and Screen.bb
+        local key
+        if not liquid then
+            local parts = { w, h }
+            for _, g in ipairs({ "platter", "circles", "capsules", "bottom" }) do
+                parts[#parts + 1] = table.concat(self.plan[g] or {}, ",")
+            end
+            parts[#parts + 1] = (L.bright and "b" or "") .. (L.warm and "w" or "")
+            key = table.concat(parts, "|")
+            if flat.key == key and flat.bb then return flat.bb:copy() end
+        end
         local base = BlitBuffer.new(w, h, BlitBuffer.TYPE_BB8)
-        if Screen.bb then
+        if liquid then
             -- Desenfoque suave y poco atenuado: se reconoce lo que hay detrás.
             Glass.backdrop(base, Screen.bb, w, h, Color8, 0.45, 20)
         else
-            base:fill(Color8(0x55))
+            base:fill(Color8(0x88))
         end
         for _, name in ipairs({ "add", "power" }) do glass(base, L[name], L[name].w / 2) end
         glass(base, L.platter, L.radius)
@@ -408,6 +423,10 @@ function M.install(c, expect)
         end
         for _, list in ipairs({ L.circles, L.capsules, L.bottom_row }) do
             for _, r in ipairs(list) do glass(base, r, r.h / 2) end
+        end
+        if key then
+            if flat.bb and flat.bb.free then flat.bb:free() end
+            flat.key, flat.bb = key, base:copy()
         end
         return base
     end
@@ -573,11 +592,11 @@ function M.install(c, expect)
         label(bb, net, cx, y, size * 0.9, { center = true, max_width = r.w, gray = DIM })
     end
 
-    function Center:paintTo(bb, x, y)
-        self.dimen.x, self.dimen.y = x, y
+    -- Lo que no cambia al arrastrar un deslizador (vidrio, iconos, botones, libro)
+    -- se dibuja una vez en `frame` y cada repintado solo lo copia; así mover el
+    -- brillo no vuelve a pintar todos los iconos.
+    function Center:paintStatic(bb, x, y)
         local L, P = self.L, self.plan
-        if not self.base then self.base = self:buildBase() end
-        bb:blitFrom(self.base, x, y, 0, 0, self.dimen.w, self.dimen.h)
         local a = L.add
         icon(bb, own("cc_plus.svg"), a.x + floor(a.w / 2), a.y + floor(a.h / 2), round(a.w * 0.55))
         local p = L.power
@@ -588,12 +607,30 @@ function M.install(c, expect)
         for i, id in ipairs(P.circles) do self:paintCircle(bb, id, L.circles[i]) end
         for i, id in ipairs(P.capsules) do self:paintCapsule(bb, id, L.capsules[i]) end
         for i, id in ipairs(P.bottom) do self:paintCircle(bb, id, L.bottom_row[i]) end
+    end
+
+    function Center:paintTo(bb, x, y)
+        self.dimen.x, self.dimen.y = x, y
+        local L = self.L
+        if not self.base then self.base = self:buildBase() end
+        if not self.frame then
+            self.frame = self.base:copy()
+            local ok, err = pcall(self.paintStatic, self, self.frame, 0, 0)
+            if not ok then
+                logger.warn("ink: centro de control:", err)
+                self.frame:free() self.frame = nil
+                bb:blitFrom(self.base, x, y, 0, 0, self.dimen.w, self.dimen.h)
+                return
+            end
+        end
+        bb:blitFrom(self.frame, x, y, 0, 0, self.dimen.w, self.dimen.h)
         if L.bright then self:paintSlider(bb, L.bright, self.channels.bright) end
         if L.warm then self:paintSlider(bb, L.warm, self.channels.warm) end
         self:paintStatus(bb, L.status)
     end
 
     function Center:refresh(region)
+        if not region and self.frame then self.frame:free() self.frame = nil end
         local d = region and Geom:new{ x = region.x, y = region.y, w = region.w, h = region.h } or self.dimen
         UIManager:setDirty(self, function() return "ui", d end)
     end
@@ -605,6 +642,8 @@ function M.install(c, expect)
     function Center:onCloseWidget()
         if self.base and self.base.free then self.base:free() end
         self.base = nil
+        if self.frame and self.frame.free then self.frame:free() end
+        self.frame = nil
         if self.cover and self.cover.free then self.cover:free() end
         self.cover = nil
         UIManager:setDirty(nil, require("ink/movimiento").slide("up") and "ui" or "flashui")

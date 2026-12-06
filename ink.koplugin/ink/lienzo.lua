@@ -56,6 +56,13 @@ function M.new(BB)
         local band = ceil(max(r, bw, o.hh or 0)) + 1
         local solid = alpha >= 1 and not o.src
         local W, H = bb:getWidth(), bb:getHeight()
+        -- Vidrio (relleno translúcido): el interior se mezcla leyendo y escribiendo
+        -- la memoria directamente; solo los bordes pasan por la ruta lenta.
+        local rawd, strd = direct(bb)
+        local raws, strs
+        if o.src then raws, strs = direct(o.src) end
+        local quick = not solid and rawd and (not o.src or raws) and o.src ~= bb
+        local fillv = o.fill
         for j = max(0, -y0), min(h, H - y0) - 1 do
             local y = y0 + j
             local i, last = max(0, -x0), min(w, W - x0) - 1
@@ -63,7 +70,30 @@ function M.new(BB)
             local side = ceil(bw) + 1
             local margin = band + ceil((o.hh or 0) + bw) + 1
             local deep = solid and j >= margin and j < h - margin and w > 2 * side
+            local fastrow = quick and j >= margin and j < h - margin and w > 2 * side
             while i <= last do
+                if fastrow and i == side then
+                    local from, to = x0 + side, min(x0 + w - side - 1, W - 1)
+                    local drow = rawd + y * strd
+                    local srow = raws and (raws + y * strs) or drow
+                    local ph = (y % 4) * 4
+                    if o.src then
+                        for x = max(0, from), to do
+                            local under = srow[x]
+                            local v = under + (fillv - under) * alpha
+                            local q = floor(v / 17 + (BAYER[ph + (x % 4) + 1] + 0.5) / 16)
+                            drow[x] = (q < 0 and 0 or (q > 15 and 15 or q)) * 17
+                        end
+                    else
+                        for x = max(0, from), to do
+                            local under = drow[x]
+                            local v = floor(under + (fillv - under) * alpha + 0.5)
+                            drow[x] = v < 0 and 0 or (v > 255 and 255 or v)
+                        end
+                    end
+                    i = w - side
+                    if i > last then break end
+                end
                 if deep and i == side then
                     bb:paintRect(x0 + side, y, w - 2 * side, 1, Color8(o.fill))
                     i = w - side

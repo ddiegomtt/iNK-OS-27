@@ -387,11 +387,70 @@ function M.forgetCovers()
 end
 
 -- Escala para llenar w x h y recorta el centro (object-fit: cover).
+-- Las portadas ya recortadas se guardan en disco (koreader/cache/ink_portadas):
+-- decodificar y escalar cada una en el Kindle tardaba de 0.4 a 1 s por libro.
+local function coverPath(key)
+    local ok, DS = pcall(require, "datastorage")
+    if not ok or not DS or not DS.getDataDir then return nil end
+    local dir = DS:getDataDir() .. "/cache/ink_portadas"
+    local h1, h2 = 5381, 0
+    for i = 1, #key do
+        local b = key:byte(i)
+        h1 = (h1 * 33 + b) % 4294967291
+        h2 = (h2 * 131 + b) % 4294967279
+    end
+    return dir, dir .. "/" .. string.format("%08x%08x", h1, h2) .. ".raw"
+end
+
+local function readDiskCover(BB, key, w, h)
+    local ok, out = pcall(function()
+        local _, path = coverPath(key)
+        local f = path and io.open(path, "rb")
+        if not f then return nil end
+        local data = f:read("*a")
+        f:close()
+        if #data ~= w * h then return nil end
+        local bb = BB.new(w, h, BB.TYPE_BB8)
+        require("ffi").copy(bb.data, data, w * h)
+        return bb
+    end)
+    return ok and out or nil
+end
+
+local function writeDiskCover(key, bb, w, h)
+    pcall(function()
+        local dir, path = coverPath(key)
+        if not dir then return end
+        pcall(function() require("libs/libkoreader-lfs").mkdir(dir) end)
+        if bb:getRotation() ~= 0 or bb:getInverse() ~= 0 or tonumber(bb.stride) ~= w then return end
+        local f = io.open(path, "wb")
+        if not f then return end
+        f:write(require("ffi").string(bb.data, w * h))
+        f:close()
+    end)
+end
+
 function M.loadCover(BB, file, w, h)
     local key = M.coverKey(file, w, h)
     if cache[key] ~= nil then return cache[key] end
     local result = false
     local pending = false
+    local dkey = key
+    pcall(function()
+        local a = require("libs/libkoreader-lfs").attributes(file)
+        if a then dkey = key .. "|" .. tostring(a.modification) .. "|" .. tostring(a.size) end
+    end)
+    local disk = readDiskCover(BB, dkey, w, h)
+    if disk then
+        cache[key] = disk
+        order[#order + 1] = key
+        if #order > LIMIT then
+            local old = table.remove(order, 1)
+            if cache[old] then cache[old]:free() end
+            cache[old] = nil
+        end
+        return disk
+    end
     try("portada", function()
         local source, why = require("ink/datos_inicio").cover(file)
         if not source then pending = why == "pending" return end
@@ -404,6 +463,7 @@ function M.loadCover(BB, file, w, h)
         scaled:free()
         source:free()
         result = out
+        writeDiskCover(dkey, out, w, h)
     end)
     if pending then return nil end  -- viene en camino: no se recuerda como "sin portada"
     cache[key] = result

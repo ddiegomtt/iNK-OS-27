@@ -564,7 +564,9 @@ function Home:glassOverContent(bb, x, y, w, h, r, alpha)
     -- fondo, widgets o página): el desenfoque ya mezclado con el tinte del cristal.
     -- Después se copia entero (en C); solo el borde redondeado se dibuja a mano.
     local t = self:theme()
-    local a = alpha or t.glass_a or 0.85
+    -- Más transparente que el relleno liso, para que de verdad se vea el fondo
+    -- desenfocado a través de la hoja.
+    local a = math.min(0.6, (alpha or t.glass_a or 0.85) * 0.65)
     self.blur_cache = self.blur_cache or {}
     local key = x .. "," .. y .. "," .. w .. "," .. h .. "," .. a .. (self.dark and "o" or "c")
     local soft = self.blur_cache[key]

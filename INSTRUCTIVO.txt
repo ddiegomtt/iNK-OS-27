@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.5.7) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.5.8) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -134,6 +134,23 @@ Excepciones, a propósito:
 - Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
   biblioteca para que no quedes atrapado.
 
+
+NOVEDADES DE LA 1.5.8
+---------------------
+Más velocidad, según el registro de la 1.5.7:
+  - Armar la página 0 del inicio (widgets de cristal) es más del doble de
+    rápido: el interior de cada tarjeta se mezcla directo en memoria.
+  - Las portadas de libros recortadas se guardan en disco
+    (koreader/cache/ink_portadas): la primera vez tarda, después salen al tiro.
+  - Los iconos de la biblioteca y del centro de control calculan su silueta más
+    rápido la primera vez y la guardan.
+  - Centro de control: sin Liquid Glass, el vidrio se arma una sola vez y cada
+    apertura solo lo copia; además los iconos y botones se dibujan una vez y
+    mover el brillo o la luz cálida solo repinta los deslizadores.
+  - Liquid Glass ahora es de verdad más transparente que "Transparencia
+    reducida": en las hojas se ve el fondo desenfocado a través del cristal
+    (antes casi no se notaba la diferencia). En el centro de control, con
+    Liquid Glass se ve la pantalla desenfocada de fondo; sin él, un fondo gris liso.
 
 NOVEDADES DE LA 1.5.7
 ---------------------
