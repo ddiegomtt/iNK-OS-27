@@ -690,6 +690,26 @@ function Home:setOverlay(name)
     UIManager:setDirty(self, "ui")
 end
 
+-- Pantalla de carga con el logo mientras se arman por adelantado todas las
+-- páginas, la biblioteca de apps, las portadas y el centro de control. Se hace
+-- sola tras instalar o actualizar iNK y se puede repetir desde Ajustes.
+function Home:preheat()
+    local done
+    pcall(function() done = require("ink/dialogos").working("Preparando iNK…", true, true) end)
+    pcall(function() require("ink/registro").event("precarga: inicio") end)
+    local keep = require("ink/movimiento").on
+    pcall(function() require("ink/movimiento").on = false end)
+    local start = self.page or 0
+    for n = 0, require("ink/inicio_widgets").count() + 1 do pcall(self.setPage, self, n) end
+    pcall(self.setPage, self, start)
+    pcall(function() require("ink/movimiento").on = keep end)
+    pcall(function() require("ink/control").prewarm(self.ui) end)
+    self:reclaim()
+    pcall(function() require("ink/registro").event("precarga: lista") end)
+    if done then pcall(done) end
+    UIManager:setDirty(self, "full")
+end
+
 -- Cambios que tardan (fondo, tamaño o estilo de iconos, widgets, páginas):
 -- pantalla con el logo mientras se rehace el inicio.
 function Home:applyChanges(refresh)
@@ -935,6 +955,15 @@ function M.show(plugin_dir, ui)
     end
     M.current = res
     UIManager:show(res, "full")
+    pcall(function()
+        local version = dofile(plugin_dir .. "_meta.lua").version
+        if G_reader_settings:readSetting("ink_precarga") ~= version then
+            G_reader_settings:saveSetting("ink_precarga", version)
+            UIManager:scheduleIn(1, function()
+                if M.current == res and not res.closed then res:preheat() end
+            end)
+        end
+    end)
     return true
 end
 
@@ -942,7 +971,7 @@ end
 pcall(function()
     local R = require("ink/registro")
     for _, name in ipairs({ "compose", "rebuild", "setPage", "paintLibrary", "paintFolder", "loadApps", "openApp",
-            "setOverlay", "drawClock" }) do
+            "setOverlay", "drawClock", "composeOverlay", "glassOverContent", "applyChanges", "preheat" }) do
         R.wrap(Home, name, "inicio." .. name)
     end
     R.wrap(M, "show", "inicio.show", 0)

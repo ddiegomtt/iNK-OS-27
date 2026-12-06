@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.5.8) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.5.9) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -134,6 +134,16 @@ Excepciones, a propósito:
 - Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
   biblioteca para que no quedes atrapado.
 
+
+NOVEDADES DE LA 1.5.9
+---------------------
+  - Precarga: tras instalar o actualizar iNK, la primera vez que se abre el
+    inicio sale una pantalla "Preparando iNK…" con el logo mientras se arman
+    todas las páginas, la biblioteca de apps, las portadas y el centro de
+    control. Después se abren más rápido. Se puede repetir en Ajustes >
+    General > Precargar pantallas.
+  - El registro de diagnóstico ahora también mide el centro de control (abrir,
+    armar el vidrio, dibujar, deslizadores), las hojas del inicio y la precarga.
 
 NOVEDADES DE LA 1.5.8
 ---------------------

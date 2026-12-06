@@ -1398,6 +1398,16 @@ local function general()
                 nav("Transferir por USB", "transferir_por_usb", function() usb(app) end),
                 sshRow(app, "ssh"),
             } },
+            { t = "card", rows = { { label = "Precargar pantallas", nav = true, tap = function()
+                local home = require("ink/inicio").current
+                if home and home.preheat then
+                    app:close()
+                    require("ui/uimanager"):nextTick(function() home:preheat() end)
+                else
+                    app:info("Abre el inicio de iNK y vuelve a intentarlo.")
+                end
+            end } } },
+            { t = "note", text = "Arma por adelantado todas las pantallas con una pantalla de carga, para que después se abran más rápido. Se hace sola tras instalar o actualizar iNK." },
             { t = "card", rows = {
                 { label = "Registro de diagnóstico", icon = "informacion",
                     switch = require("ink/registro").enabled(), tap = function()

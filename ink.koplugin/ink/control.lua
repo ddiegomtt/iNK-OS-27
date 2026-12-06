@@ -875,6 +875,31 @@ function M.install(c, expect)
     end
     M.show = show
 
+    -- Arma por adelantado lo más pesado del centro de control (vidrio, siluetas
+    -- de los iconos) para que la primera apertura no se quede esperando.
+    function M.prewarm(ui)
+        local ok, err = pcall(function()
+            local w = Center:new{ ui = ui }
+            local base = w:buildBase()
+            local scratch = BlitBuffer.new(w.dimen.w, w.dimen.h, BlitBuffer.TYPE_BB8)
+            scratch:blitFrom(base, 0, 0, 0, 0, w.dimen.w, w.dimen.h)
+            w:paintStatic(scratch, 0, 0)
+            scratch:free()
+            base:free()
+            if w.cover and w.cover.free then w.cover:free() end
+        end)
+        if not ok then logger.warn("ink: precarga del centro de control:", err) end
+    end
+
+    pcall(function()
+        local R = require("ink/registro")
+        for _, name in ipairs({ "buildBase", "paintStatic", "paintTo", "setLevel", "run", "init" }) do
+            R.wrap(Center, name, "control." .. name, 40)
+        end
+        R.wrap(M, "show", "control.abrir", 0)
+        R.wrap(M, "prewarm", "control.precarga", 0)
+    end)
+
     local BD = try("ui/bidi")
     local function mirrored() return BD and BD.mirroredUILayout and BD.mirroredUILayout() or false end
 
