@@ -7,6 +7,10 @@ con su propia versión fija de KOReader.
 - `overlay/`: archivos de KOReader reemplazados directamente (mismas rutas que en `koreader/`).
   - `frontend/ui/otamanager.lua`: desactiva la actualización propia de KOReader.
   - `frontend/ui/widget/button.lua`: botones en cápsula (antes, un parche en el plugin).
+  - `frontend/ui/font.lua` + `fonts/Inter-*.otf`: toda la interfaz con la letra Inter.
+  - `frontend/ui/size.lua`: esquinas redondeadas de ventanas (22) y botones (18).
+  - `frontend/ui/widget/notification.lua`: avisos breves en cápsula.
+  El plugin detecta el archivo `INK_VERSION` y, si existe, deja de aplicar esos cambios por su cuenta.
 - `build_ink.sh /ruta/a/koreader`: arma el zip (`koreader/` listo para copiar al Kindle).
 
 Para subir de versión de KOReader: cambiar `BASE.txt`, comparar cada archivo del
