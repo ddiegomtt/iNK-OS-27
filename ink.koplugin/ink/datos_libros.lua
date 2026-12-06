@@ -375,7 +375,7 @@ function M.dateText(t) return os.date("%d-%m-%y", t) end
 
 -- Portadas ya recortadas al tamaño en que se dibujan. false = no tiene.
 local cache, order = {}, {}
-local LIMIT = 48
+local LIMIT = 120
 
 function M.coverKey(file, w, h) return file .. "|" .. w .. "x" .. h end
 

@@ -154,6 +154,9 @@ Logo y batería:
     ("Buscando actualizaciones…" y el aviso de nueva versión).
   - Mientras el Kindle se carga, el anillo de batería (en el inicio y en el
     centro de control) se abre arriba y muestra un rayo.
+Más rápido:
+  - Las portadas ya leídas se conservan al cambiar de pantalla, así que al
+    volver a Archivos o a la biblioteca aparecen al instante.
 Apps de la biblioteca:
   - Meguru tiene su icono propio: su nombre en blanco sobre fondo negro.
   - Los plugins que faltaban (Rakuyomi, Reading Now, Kindle MTP, etc.) ahora

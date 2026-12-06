@@ -565,7 +565,8 @@ function Base:onCloseWidget()
     if self._load then UIManager:unschedule(self._load) end
     if self.clock_back then self.clock_back:free() self.clock_back = nil end
     if self.cache then self.cache:free() self.cache = nil end
-    Datos.forgetCovers()
+    -- Las portadas leídas se conservan: al volver a abrir Archivos o la biblioteca
+    -- ya están listas (ver LIMIT en datos_libros.lua).
     local module = self.module
     if module and module.current == self then module.current = nil end
     local home = Inicio.current
