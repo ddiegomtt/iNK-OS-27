@@ -505,9 +505,16 @@ function Base:onSwipeAjustes(_, ges)
     local entry = self:current()
     local dir = ges.direction
     if dir == "east" then
-        if #self.stack > 1 then self:back() end
+        if ges.pos.x < self.W * 0.08 then
+            -- Como en iOS: desde el borde izquierdo se retrocede un nivel; en la
+            -- primera pantalla (sin «‹») se sale de la app.
+            if #self.stack > 1 then self:back() else self:close() end
+        elseif #self.stack > 1 then
+            self:back()
+        end
     elseif dir == "north" then
-        if ges.pos.y > self.H - self:px(24) then return self:close() end
+        -- Desde el borde de abajo hacia arriba: de vuelta al inicio.
+        if ges.pos.y > self.H - floor(self.H * 0.06) then return self:close() end
         self:scrollBy(entry.page.step or (entry.view or 600) - 100)
     elseif dir == "south" then
         self:scrollBy(-(entry.page.step or (entry.view or 600) - 100))

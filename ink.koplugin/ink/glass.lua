@@ -145,4 +145,40 @@ function M.stamp(bb, BlitBuffer, x0, y0, w, h, gray, draw)
     if dark.free then dark:free() end
 end
 
+-- Igual que stamp, pero la cobertura del dibujo se calcula una sola vez por
+-- `key` y tamaño: pintar un icono SVG dos veces y recorrerlo píxel a píxel en
+-- cada pantalla era lo que hacía lenta la biblioteca de apps.
+local covers, count = {}, 0
+function M.stampCached(bb, BlitBuffer, x0, y0, w, h, gray, key, draw)
+    local id = key .. "|" .. w .. "x" .. h
+    local list = covers[id]
+    if not list then
+        list = {}
+        local tmp = BlitBuffer.new(w, h, BlitBuffer.TYPE_BB8)
+        tmp:fill(BlitBuffer.Color8(0xFF))
+        draw(tmp)
+        local dark = BlitBuffer.new(w, h, BlitBuffer.TYPE_BB8)
+        dark:fill(BlitBuffer.Color8(0x00))
+        draw(dark)
+        for j = 0, h - 1 do
+            for i = 0, w - 1 do
+                local cov = clamp(1 - (get(tmp, i, j) - get(dark, i, j)) / 255, 0, 1)
+                if cov > 0 then list[#list + 1] = { i, j, cov } end
+            end
+        end
+        if tmp.free then tmp:free() end
+        if dark.free then dark:free() end
+        if count > 150 then covers, count = {}, 0 end
+        covers[id], count = list, count + 1
+    end
+    local bw, bh = bb:getWidth(), bb:getHeight()
+    for _, c in ipairs(list) do
+        local x, y = x0 + c[1], y0 + c[2]
+        if x >= 0 and y >= 0 and x < bw and y < bh then
+            local base = get(bb, x, y)
+            bb:setPixel(x, y, BlitBuffer.Color8(floor(base + (gray - base) * c[3] + 0.5)))
+        end
+    end
+end
+
 return M

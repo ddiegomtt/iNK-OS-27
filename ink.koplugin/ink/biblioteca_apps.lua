@@ -128,13 +128,17 @@ return setmetatable(M, { __call = function(_, Home)
 local Blitbuffer = require("ffi/blitbuffer")
 local UIManager = require("ui/uimanager")
 
+-- La lista de apps se arma una vez por sesión: recorrer todos los plugins y sus
+-- menús en cada pantalla era lo más lento de la biblioteca de apps.
 function Home:loadApps()
+    if M.cache then return M.cache end
     local apps = {}
     local ok, err = pcall(function()
         local host = require("apps/filemanager/filemanager").instance
         if not host then return end
         apps = M.collect((require("pluginloader"):loadPlugins()), host)
         M.addOwn(apps, self.plugin_dir)
+        if #apps > 0 then M.cache = apps end
     end)
     if not ok then logger.warn("iNK apps:", err) end
     return apps
@@ -155,8 +159,8 @@ function Home:appIcon(bb, app, x, y, side)
             return
         end
         self:fill(target, tx, ty, d, d, floor(d * 0.23), shade)
-        require("ink/glass").stamp(target, Blitbuffer, tx + floor((d - g) / 2), ty + floor((d - g) / 2), g, g, 0xFF,
-            function(tmp)
+        require("ink/glass").stampCached(target, Blitbuffer, tx + floor((d - g) / 2), ty + floor((d - g) / 2), g, g, 0xFF,
+            app.icon, function(tmp)
                 self:image(tmp, { file = self.plugin_dir .. "iconos/appsbib/" .. app.icon .. ".svg",
                     width = g, height = g, alpha = true }, 0, 0)
             end)
@@ -214,7 +218,7 @@ function Home:paintLibrary(bb)
     local tw = self:textWidth(label, 17, "Medium")
     local start = sx + floor((sw - tw - self:px(30)) / 2)
     local g = self:px(20)
-    require("ink/glass").stamp(bb, Blitbuffer, start, sy + floor((sh - g) / 2), g, g, t.ink, function(tmp)
+    require("ink/glass").stampCached(bb, Blitbuffer, start, sy + floor((sh - g) / 2), g, g, t.ink, "lupa", function(tmp)
         self:image(tmp, { file = self.plugin_dir .. "iconos/appsbib/lupa.svg", width = g, height = g, alpha = true }, 0, 0)
     end)
     self:text(bb, label, start + self:px(30), sy + floor(sh / 2), 17, { weight = "Medium" })

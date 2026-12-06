@@ -279,6 +279,17 @@ local function wake(step)
     if not ok then logger.err("iNK despertar:", err) end
 end
 
+-- Al enchufar o desenchufar, el anillo de batería cambia al momento (rayo).
+local function chargeChanged()
+    if off() then return end
+    pcall(function()
+        local home = require("ink/inicio").current
+        if home and home.paintClock then home:paintClock() end
+    end)
+end
+function Ink:onCharging() chargeChanged() end
+function Ink:onNotCharging() chargeChanged() end
+
 function Ink:onSiosShowPower()
     require("ink/dialogos").power()
     return true
@@ -290,6 +301,7 @@ function Ink:init()
     wifiAuto("ensure")
     replaceLibrary()
     if not off() then pcall(function() require("ink/comics").attach(self.ui) end) end
+    wake("start")
     if self.ui.document then
         reader("prepare", self.ui)
         chapters("install", PLUGIN_DIR)

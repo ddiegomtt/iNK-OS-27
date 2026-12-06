@@ -560,11 +560,23 @@ function M.zones(ui, plugin_dir)
     end
     handler = require("ink/guard").wrap("lector.zona", handler, false)
     local band = 150 / 840
+    -- Como en iOS: deslizar desde el borde de abajo hacia arriba cierra el libro
+    -- y vuelve al inicio.
+    local function exit(ges)
+        if not enabled() or ges.direction ~= "north" then return false end
+        UIManager:nextTick(function() pcall(function() ui:onHome() end) end)
+        return true
+    end
+    exit = require("ink/guard").wrap("lector.inicio", exit, false)
+    local swipes = { "paging_swipe", "rolling_swipe", "readermenu_swipe", "readermenu_ext_swipe",
+        "readerconfigmenu_swipe", "readerconfigmenu_ext_swipe", "swipe_link" }
     return {
         { id = "ink_lector_arriba", ges = "tap", overrides = over, handler = handler,
           screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 1, ratio_h = band } },
         { id = "ink_lector_abajo", ges = "tap", overrides = over, handler = handler,
           screen_zone = { ratio_x = 0, ratio_y = 1 - band, ratio_w = 1, ratio_h = band } },
+        { id = "ink_lector_inicio", ges = "swipe", overrides = swipes, handler = exit,
+          screen_zone = { ratio_x = 0, ratio_y = 0.94, ratio_w = 1, ratio_h = 0.06 } },
     }
 end
 

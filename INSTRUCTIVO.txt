@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.5.0) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.5.1) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -133,6 +133,23 @@ Excepciones, a propósito:
 - Mientras seleccionas varios archivos.
 - Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
   biblioteca para que no quedes atrapado.
+
+
+NOVEDADES DE LA 1.5.1
+---------------------
+  - La biblioteca de KOReader ya no se ve al cerrar un libro: el inicio de iNK
+    se pone en el mismo instante, también desde el menú del lector o al
+    terminar el libro.
+  - La biblioteca de apps abre mucho más rápido (la lista y los iconos se
+    preparan una sola vez).
+  - Gestos como en iOS: deslizar desde el borde de abajo hacia arriba vuelve
+    al inicio (también dentro de un libro). En pantallas sin el botón "<",
+    deslizar desde el borde izquierdo hacia la derecha retrocede un nivel.
+  - La ventana de actualización ahora tiene los botones uno sobre otro, y solo
+    muestra la versión y el tamaño.
+  - Se vuelve a ocultar la barra del Kindle (hora y batería que aparecían
+    encima) cada minuto, y el anillo de batería muestra el rayo al enchufar.
+  - Para ver el rayo de carga hay que tener instalada la 1.5.0 o más nueva.
 
 
 NOVEDADES DE LA 1.5.0

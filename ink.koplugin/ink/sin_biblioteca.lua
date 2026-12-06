@@ -57,6 +57,11 @@ function M.install(o)
         if original then
             UIManager[name] = function(self, widget, ...)
                 local res = original(self, widget, ...)
+                -- Al mostrarse la biblioteca, el inicio se pone en el mismo ciclo,
+                -- antes de que KOReader alcance a pintarla (al cerrar un libro,
+                -- desde el menú del lector, al final del libro, etc.: todos pasan
+                -- por aquí).
+                if name == "show" and widget ~= nil and widget == files() then guarded() end
                 later()
                 return res
             end

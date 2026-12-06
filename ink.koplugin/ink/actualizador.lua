@@ -337,9 +337,9 @@ function M.run(plugin_dir)
         end
         require("ink/dialogos").confirm{
             title = "Actualización de iNK OS 27", logo = true,
-            text = "Versión " .. info.version .. " · " .. friendlySize(info.size) .. "\n"
-                .. summary(info.notes) .. "\nTus libros y tus ajustes se conservan.",
-            ok = "Actualizar ahora", cancel = "Más tarde",
+            text = "Versión " .. info.version .. " · " .. friendlySize(info.size)
+                .. "\nTus libros y tus ajustes se conservan.",
+            ok = "Actualizar ahora", cancel = "Más tarde", stacked = true,
             fn = function() M.apply(plugin_dir, info) end }
     end)
 end
