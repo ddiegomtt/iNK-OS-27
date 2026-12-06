@@ -1,0 +1,267 @@
+iNK OS 27 (version 1.4.0) - INSTRUCTIVO PARA PRINCIPIANTES
+==========================================
+
+iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
+Todavía está en pruebas: se revisó en simulación, no en un Kindle real.
+
+
+ANTES DE EMPEZAR
+----------------
+Necesitas:
+  - Un Kindle con KOReader ya instalado y funcionando.
+  - Un computador y el cable USB.
+  - El archivo .zip de iNK.
+
+
+ACTUALIZAR DESDE UNA VERSIÓN ANTERIOR
+-------------------------------------
+Haz los pasos de "Instalar": reemplaza la carpeta "ink.koplugin" completa.
+
+
+INSTALAR
+--------
+1. En el Kindle, sal de KOReader.
+2. Conecta el Kindle al computador con el cable USB.
+3. Abre la carpeta "koreader" del Kindle.
+4. Copia en tu computador, como respaldo, las carpetas
+   "koreader/plugins" y "koreader/settings".
+5. Descomprime el .zip en tu computador.
+   Verás este instructivo y una carpeta llamada "ink.koplugin".
+6. Si ya existe "koreader/plugins/ink.koplugin", sácala de ahí
+   (es la versión anterior).
+7. Copia la carpeta "ink.koplugin" completa dentro de "koreader/plugins".
+   Debe quedar así:  koreader/plugins/ink.koplugin/main.lua
+8. Si existen "simpleui.koplugin" o "simpleui_ios.koplugin" en
+   "koreader/plugins", muévelas a tu computador. No pueden estar junto a iNK.
+9. No borres "koreader/settings/simpleui": en el primer arranque iNK
+   trae de ahí algunas opciones y tus frases.
+10. Expulsa el Kindle, desconecta el cable y abre KOReader.
+
+
+COMPROBAR QUE QUEDÓ BIEN
+------------------------
+Al abrir KOReader debería aparecer el inicio de iNK.
+
+
+ENCENDER O APAGAR iNK OS 27
+---------------------------
+Ahora hay un solo interruptor para todo:
+Menú de KOReader > Herramientas > "iNK OS 27 activado".
+KOReader pide reiniciar. Con la casilla desmarcada, KOReader vuelve a su
+diseño normal.
+
+Desaparecieron las demás opciones del menú (abrir por separado Inicio,
+Ajustes, Libros y Archivos, "Partir en iNK", "Lector iNK", diagnóstico y
+las opciones del tema). Las que habías apagado en pruebas vuelven a quedar
+encendidas.
+
+
+USAR EL INICIO
+--------------
+- Deslizar hacia la izquierda o la derecha: cambia de página.
+- Primera página: tu libro, tus datos de lectura y accesos.
+- Deslizar hacia arriba desde el borde de abajo: vuelve a la primera página.
+- Páginas siguientes: widgets.
+- Última página: biblioteca de apps (complementos que se pueden abrir),
+  ordenados en carpetas. Tocando "Biblioteca de apps", arriba, aparecen
+  todos en orden alfabético. No permite escribir para buscar.
+- Barra de abajo, en la primera página: Libros, Archivos, Manga y Ajustes.
+- Botón de los tres puntos (arriba a la izquierda): fondo de pantalla,
+  "Modo obscuro" y "Personalizar".
+- Mantener presionado: editar los widgets. "Añadir" agrega y "Listo" termina.
+
+
+MENÚ Y CENTRO DE CONTROL
+------------------------
+En el inicio, toca la franja de arriba o desliza desde arriba hacia abajo:
+  - En el tercio derecho: centro de control (Wi-Fi, brillo, calidez,
+    modo noche, girar, etc.).
+  - En el resto: menú de KOReader.
+
+
+LEER
+----
+- Toca "Seguir leyendo" o elige un libro en "Libros".
+- Dentro del libro, toca (sin deslizar) la franja de arriba o la de abajo
+  para ver los controles de iNK. Deslizar abre los menús de KOReader.
+- Al cerrar el libro vuelves al inicio de iNK.
+
+
+BOTÓN USB (PASAR ARCHIVOS AL COMPUTADOR)
+----------------------------------------
+El botón "USB" ya está en el centro de control. Para que funcione en un
+Kindle nuevo necesita un complemento aparte, hecho por otra persona:
+kindlemtp. Requiere Kindle con jailbreak y firmware 5.16 o posterior,
+y un cable USB que transmita datos. En Mac necesitas además una
+aplicación para MTP. No sirve para compartir internet (tethering).
+
+Instalarlo (una sola vez):
+1. Entra a github.com/danihrndzld/kindlemtp.koplugin, sección "Releases",
+   y descarga "kindlemtp.koplugin.zip".
+2. Sal de KOReader y conecta el Kindle al computador.
+3. Descomprime el zip dentro de "koreader/plugins". Debe quedar la
+   carpeta "koreader/plugins/kindlemtp.koplugin".
+4. Expulsa, desconecta y abre KOReader.
+
+Usarlo:
+1. Cierra el libro.
+2. Conecta el cable.
+3. En el inicio, desliza desde arriba a la derecha y toca "USB".
+4. Espera el mensaje "Connected" y copia tus libros a "documents".
+5. Antes de desconectar, toca "Stop transfer" y espera a que se cierre
+   la ventana.
+No modifiques la carpeta "koreader" mientras KOReader está abierto.
+
+
+APAGAR, REINICIAR O SALIR
+-------------------------
+Usa el botón de encendido del centro de control. Ahí tienes:
+Reposo, Reiniciar KOReader y Salir de KOReader.
+
+
+LA BIBLIOTECA DE KOREADER QUEDA BLOQUEADA
+-----------------------------------------
+Con "iNK OS 27 activado", cada vez que KOReader intente mostrar su
+biblioteca (al arrancar, al cerrar un libro, al girar o al cerrar una
+ventana) verás el inicio de iNK. Se quitó la opción "Cerrar inicio".
+
+Para volver a la biblioteca de KOReader: en el inicio, toca la franja de
+arriba (no en la esquina derecha) y ve a Herramientas >
+desmarca "iNK OS 27 activado". Luego reinicia.
+
+Excepciones, a propósito:
+- Mientras seleccionas varios archivos.
+- Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
+  biblioteca para que no quedes atrapado.
+
+
+NOVEDADES DE LA 1.4.0
+---------------------
+Actualización automática desde GitHub:
+  - Ajustes > General > "Buscar actualización de iNK OS 27".
+  - Si hay una versión nueva, te muestra qué trae y pregunta antes de
+    instalar. Nunca instala sola.
+  - Descarga, comprueba que el archivo llegó entero y lo instala. Luego
+    reinicia KOReader. Necesita Wi-Fi.
+  - Tus libros y tus ajustes no se tocan.
+  - La versión anterior queda guardada en la carpeta
+    "koreader/plugins/ink.koplugin.respaldo".
+
+Si la versión nueva no arranca bien:
+  1. Conecta el Kindle al computador.
+  2. En "koreader/plugins" cambia el nombre de "ink.koplugin" por
+     "ink.koplugin.fallida".
+  3. Cambia "ink.koplugin.respaldo" a "ink.koplugin".
+  4. Expulsa y abre KOReader.
+
+Esta primera vez se instala a mano (pasos de "Instalar"). Las siguientes
+se pueden hacer desde el propio Kindle.
+
+Repositorio de las versiones: github.com/ddiegomtt/iNK-OS-27 (sección
+"Releases").
+
+PARA QUIEN PUBLICA UNA VERSIÓN NUEVA (en GitHub)
+  1. Sube el cambio al repositorio.
+  2. Releases > "Draft a new release".
+  3. En "tag" escribe v seguido del número, por ejemplo v1.4.1. Debe ser
+     igual al número de "version" de ink.koplugin/_meta.lua.
+  4. Adjunta el archivo "iNK_v1.4.1.zip" (el nombre debe ser exacto:
+     iNK_v y el número). Dentro debe estar la carpeta "ink.koplugin".
+  5. Escribe las novedades (el primer párrafo se muestra en el Kindle) y
+     publica. No marques "pre-release": esas no las ve el Kindle.
+
+
+NOVEDADES DE LA 1.3.3
+---------------------
+Cambio de página del inicio, más rápido:
+  - Las páginas ya vistas se guardan: volver a una es casi instantáneo.
+  - Un momento después de cambiar, iNK deja lista la página que sigue.
+  - El cambio usa un refresco más suave, sin el parpadeo negro. Cada 6
+    cambios hay uno completo para limpiar la pantalla.
+  - Si editas widgets, o cambias el fondo, el modo oscuro o el tamaño de
+    iconos, las páginas guardadas se rehacen solas.
+  - La primera vez que entras a una página sigue tardando lo que tarda
+    en dibujarse; eso no cambia.
+
+Buscar actualizaciones de KOReader (Menú > Herramientas > Actualización >
+Buscar actualizaciones): mientras busca verás una tarjeta de cristal con
+«Buscando actualizaciones…» en vez del reloj de arena suelto. Los mensajes
+que salen después («KOReader está al día», «¿Quieres actualizar?», etc.)
+siguen siendo los de KOReader, todavía sin el diseño nuevo.
+Si el Kindle no tiene internet, la tarjeta se quita y KOReader te pide
+conectarte.
+
+NOVEDADES DE LA 1.3.2
+---------------------
+Cartel "activando" al despertar:
+  Ese cartel lo pone el sistema del Kindle, no KOReader ni iNK, así que no
+  se puede cambiar ni evitar. iNK ahora vuelve a dibujar la pantalla varias
+  veces en los primeros 5 segundos para borrarlo. Puede que igual lo veas
+  un instante.
+  Para probarlo: pon el Kindle en reposo con el botón de encendido, espera
+  y despiértalo. Si el cartel se queda, anota cuánto tiempo estuvo en
+  reposo, en qué pantalla estabas y dónde apareció.
+
+Modo noche:
+  - Las portadas, los iconos de las apps y el manga (CBZ, CBR, CBT, CB7 e
+    imágenes sueltas) se ven con sus tonos normales, no en negativo.
+  - Para los cómics ya no hace falta "Invertir documento".
+  - Un manga guardado como PDF no se reconoce: abre el menú de abajo de
+    KOReader y enciende "Invertir documento".
+  - El fondo de pantalla del inicio sigue cambiando con el modo noche.
+  - En los temas de lectura "Silencio" y "Enfoque", los cómics se ven en su
+    tono original. Las imágenes dentro de un EPUB sí se invierten en esos
+    dos temas.
+
+Sombras: un 25 % más transparentes. Su forma no cambia.
+
+Velocidad: las sombras se calculan una vez y se reutilizan. En las pruebas
+en el computador, las pantallas de Libros se dibujan cerca del doble de
+rápido. En el Kindle falta medirlo; el refresco de la tinta electrónica no
+cambia.
+
+
+NOVEDADES DE LA 1.3.0
+---------------------
+- Un solo interruptor: "iNK OS 27 activado".
+- El gris de fondo es más oscuro, para que haya más contraste.
+- Tamaño de los iconos del inicio: también en Ajustes > Aspecto >
+  Tamaño de iconos.
+- Pantalla "En reposo": el aviso es una cápsula de cristal sobre el fondo,
+  la portada o la página. Es clara u oscura según lo que tenga detrás.
+  Para verla:
+    1. Entra a Ajustes > Fondo de pantalla y toca "Cambia tu fondo desde
+       la pantalla de reposo".
+    2. En "Mostrar", elige portada o una imagen.
+    3. Enciende "Mostrar mensaje".
+    4. En "Posición del aviso", elige "Arriba" o "Abajo".
+- Teclado nuevo: teclas redondeadas y la de intro en negro. Las teclas
+  hacen lo mismo que antes.
+
+TODAVÍA NO ESTÁ EN ESTA VERSIÓN (ya está diseñado, falta programarlo):
+las ventanas y listas nuevas de KOReader, las pantallas nuevas de lectura
+y de apps, la biblioteca de apps compacta con iconos nuevos, buscar
+metadatos, la ventana de USB nueva y la actualización automática.
+
+
+SI ALGO FALLA
+-------------
+MODO SEGURO: si KOReader se cierra solo al poco de arrancar, iNK puede
+apagar su tema para que puedas entrar. Para probarlo otra vez:
+Menú > Herramientas > toca "iNK OS 27 activado" y reinicia.
+
+SE REINICIA SOLO: conecta el Kindle y guarda estos dos archivos para
+enviarlos (el segundo solo existe si iNK anotó algún error):
+  koreader/crash.log
+  koreader/settings/ink_errores.log
+Anota además qué estabas haciendo justo antes.
+Revisa los archivos antes de compartirlos: pueden mencionar nombres
+de tus libros.
+
+
+QUITAR iNK OS 27
+----------------
+1. Sal de KOReader y conecta el Kindle al computador.
+2. Saca la carpeta "ink.koplugin" de "koreader/plugins".
+3. Si usabas SimpleUI, devuelve sus dos carpetas.
+4. Expulsa el Kindle y abre KOReader.

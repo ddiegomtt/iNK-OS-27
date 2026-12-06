@@ -1,0 +1,2 @@
+Todos los iconos se dibujaron para este plugin, con un mismo trazo.
+ios_sfx_don sigue la composición de la imagen aportada por el usuario.
