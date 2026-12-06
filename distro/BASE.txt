@@ -1,0 +1,8 @@
+# Versión de KOReader a la que está fijado iNK. Para subirla: cambiar aquí,
+# reaplicar el overlay, probar y publicar una versión nueva de iNK.
+KOREADER_VERSION="v2026.07.2"
+KOREADER_TARGET="kindlehf"
+# Datos del usuario y restos de OTA (no van en la distribución)
+REMOVE="cache clipboard crash.log history.lua ink_registro.log settings settings.reader.lua settings.reader.lua.old screenshots scripts plugins.zip rakuyomi ota"
+# Plugins que no son de KOReader
+THIRD_PARTY_PLUGINS="ink.koplugin.respaldo meguru.koplugin rakuyomi.koplugin ink.koplugin"
