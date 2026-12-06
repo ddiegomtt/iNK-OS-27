@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.5.6) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.5.7) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -134,6 +134,19 @@ Excepciones, a propósito:
 - Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
   biblioteca para que no quedes atrapado.
 
+
+NOVEDADES DE LA 1.5.7
+---------------------
+  - Liquid Glass mucho más rápido: la hoja se arma con el desenfoque ya
+    mezclado y se copia entera; solo el borde redondeado se dibuja a mano.
+  - Pantalla de carga "Aplicando tus cambios" (con el logo de iNK) al cambiar
+    el fondo, el modo obscuro, el tamaño o estilo de los iconos, o al
+    agregar/quitar un widget.
+  - Botón de emergencia: pulsa 5 veces el botón de encendido (dentro de unos
+    12 segundos) y KOReader se reinicia sin preguntar.
+  - El anillo de batería lee la carga directo del sistema y se vuelve a pintar
+    unos segundos después de enchufar, para que el rayo aparezca a tiempo.
+    Antes el reloj podía quedarse esperando al sistema durante varios segundos.
 
 NOVEDADES DE LA 1.5.6
 ---------------------

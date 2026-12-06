@@ -283,9 +283,18 @@ end
 local function chargeChanged()
     if off() then return end
     pcall(function() require("ink/registro").event("cargador cambió") end)
+    local function repaint()
+        pcall(function()
+            local home = require("ink/inicio").current
+            if home and home.paintClock then home:paintClock() end
+        end)
+    end
+    repaint()
+    -- El Kindle tarda unos segundos en informar el estado real de la carga, así
+    -- que se vuelve a pintar un par de veces para no quedar con el icono viejo.
     pcall(function()
-        local home = require("ink/inicio").current
-        if home and home.paintClock then home:paintClock() end
+        local UIManager = require("ui/uimanager")
+        for _, secs in ipairs({ 2, 5, 12 }) do UIManager:scheduleIn(secs, repaint) end
     end)
 end
 function Ink:onCharging() chargeChanged() end
@@ -356,14 +365,33 @@ function Ink:init()
     end
 end
 
+-- Botón de emergencia: 5 pulsaciones del botón de encendido en unos segundos
+-- reinician KOReader sin preguntar. En el Kindle cada pulsación llega como
+-- reposo o despertar, así que se cuentan ambos.
+local presses = {}
+local function emergency()
+    if off() then return end
+    local now = os.time()
+    presses[#presses + 1] = now
+    while #presses > 0 and now - presses[1] > 12 do table.remove(presses, 1) end
+    if #presses >= 5 then
+        presses = {}
+        pcall(function() require("ink/registro").event("reinicio de emergencia") end)
+        pcall(require("ink/seguro").clean)
+        pcall(function() require("ink/dialogos").restart() end)
+    end
+end
+
 -- Suspender no es un cierre: se marca limpio, y al despertar vuelve el latido.
 function Ink:onSuspend()
+    emergency()
     pcall(function() local r = require("ink/registro") r.event("reposo") r.stop() end)
     pcall(require("ink/seguro").clean)
     wake("cancel")
     wifiAuto("stop")
 end
 function Ink:onResume()
+    emergency()
     pcall(require("ink/seguro").beat, os.time())
     wake("wake")
     pcall(function() require("ink/registro").resume() end)

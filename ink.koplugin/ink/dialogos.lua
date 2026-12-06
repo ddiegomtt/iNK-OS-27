@@ -304,14 +304,15 @@ end
 
 -- Tarjeta de cristal con rueda y texto, para esperas cortas («Buscando
 -- actualizaciones…»). Devuelve una función que la cierra.
-function M.working(text, with_logo)
+function M.working(text, with_logo, full)
     local widget
     pcall(function()
         local Widget = require("ui/widget/widget")
         local p = painter()
-        local Card = Widget:extend{ name = "sios_trabajando", covers_fullscreen = false }
+        local Card = Widget:extend{ name = "sios_trabajando", covers_fullscreen = full and true or false }
         function Card:paintTo(bb)
             local ok, err = pcall(function()
+                if full then bb:paintRect(0, 0, bb:getWidth(), bb:getHeight(), require("ffi/blitbuffer").Color8(0xFF)) end
                 local w, h = 300, with_logo and 236 or 168
                 local x, y = (632 - w) / 2, floor((840 - h) / 2)
                 card({ p = p }, bb, x, y, w, h)

@@ -206,9 +206,9 @@ function Home:fill(bb, x, y, w, h, r, gray)
     C.rrect(bb, x, y, w, h, r, { fill = gray })
 end
 
-function Home:glass(bb, x, y, w, h, r, alpha)
+function Home:glass(bb, x, y, w, h, r, alpha, noshadow)
     local t = self:theme()
-    C.shadow(bb, x, y, w, h, r, self:px(22), self:px(7), 0.13)
+    if not noshadow then C.shadow(bb, x, y, w, h, r, self:px(22), self:px(7), 0.13) end
     C.rrect(bb, x, y, w, h, r, { fill = t.glass, alpha = alpha or t.glass_a, src = self.blurred,
         line = t.edge, bw = max(1, self:px(1)), hi = t.hi, hh = self:px(2) })
 end
@@ -421,10 +421,40 @@ end
 
 ---------------------------------------------------------------- Hora, Wi-Fi y batería
 
+-- Batería leída directo del sistema (sysfs): preguntarle al servicio de energía
+-- del Kindle puede quedarse esperando varios segundos, sobre todo cargando.
+local power_dir
+local function sysfs(name)
+    if power_dir == nil then
+        power_dir = false
+        pcall(function()
+            local lfs = require("libs/libkoreader-lfs")
+            for entry in lfs.dir("/sys/class/power_supply") do
+                if entry ~= "." and entry ~= ".." then
+                    local f = io.open("/sys/class/power_supply/" .. entry .. "/capacity", "r")
+                    if f then
+                        f:close()
+                        power_dir = "/sys/class/power_supply/" .. entry .. "/"
+                        break
+                    end
+                end
+            end
+        end)
+    end
+    if not power_dir then return nil end
+    local f = io.open(power_dir .. name, "r")
+    if not f then return nil end
+    local v = f:read("*l")
+    f:close()
+    return v
+end
+M.sysfs = sysfs
+
 local function status()
     local pct, wifi = nil, false
     pcall(function()
-        if Device:hasBattery() then pct = Device:getPowerDevice():getCapacity() end
+        pct = tonumber(sysfs("capacity"))
+        if not pct and Device:hasBattery() then pct = Device:getPowerDevice():getCapacity() end
     end)
     pcall(function() wifi = require("ui/network/manager"):isWifiOn() and true or false end)
     return pct, wifi
@@ -460,7 +490,14 @@ function Home:drawClock(bb)
         if sum / n > 190 then track = 0x99 end
     end
     local charging = false
-    pcall(function() charging = Device:hasBattery() and Device:getPowerDevice():isCharging() and true or false end)
+    pcall(function()
+        local st = sysfs("status")
+        if st then
+            charging = (st == "Charging" or st == "Full") and true or false
+        else
+            charging = Device:hasBattery() and Device:getPowerDevice():isCharging() and true or false
+        end
+    end)
     if charging then
         -- Cargando: el anillo se abre arriba y ahí va el rayo.
         local gap = 19
@@ -523,27 +560,27 @@ function Home:glassOverContent(bb, x, y, w, h, r, alpha)
             line = self.dark and 0x66 or 0xB8, bw = max(2, floor(self:px(1.5))) })
         return
     end
-    -- El desenfoque de lo que hay detrás se calcula una sola vez por pantalla
-    -- armada (se descarta en compose, o sea al cambiar fondo, widgets o página).
+    -- Se calcula una sola vez por pantalla armada (compose lo descarta al cambiar
+    -- fondo, widgets o página): el desenfoque ya mezclado con el tinte del cristal.
+    -- Después se copia entero (en C); solo el borde redondeado se dibuja a mano.
+    local t = self:theme()
+    local a = alpha or t.glass_a or 0.85
     self.blur_cache = self.blur_cache or {}
-    local key = x .. "," .. y .. "," .. w .. "," .. h
+    local key = x .. "," .. y .. "," .. w .. "," .. h .. "," .. a .. (self.dark and "o" or "c")
     local soft = self.blur_cache[key]
     if not soft then
         local part = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
         part:blitFrom(self.base, 0, 0, x, y, w, h)
         soft = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
-        Glass.backdrop(soft, part, w, h, Color8, 1, 0)
+        Glass.backdrop(soft, part, w, h, Color8, 1 - a, t.glass * a)
         part:free()
         self.blur_cache[key] = soft
     end
-    local full = Blitbuffer.new(self.W, self.H, Blitbuffer.TYPE_BB8)
-    full:blitFrom(soft, x, y, 0, 0, w, h)
-    local keep = self.blurred
-    self.blurred = full
-    local ok, err = pcall(self.glass, self, bb, x, y, w, h, r, alpha)
-    self.blurred = keep
-    full:free()
-    if not ok then error(err) end
+    local bw = max(2, floor(self:px(1.5)))
+    C.rrect(bb, x, y, w, h, r, { fill = t.glass, line = t.edge, bw = bw })
+    local b = bw + 1
+    bb:blitFrom(soft, x + r, y + b, r, b, w - 2 * r, h - 2 * b)
+    bb:blitFrom(soft, x + b, y + r, b, r, w - 2 * b, h - 2 * r)
 end
 
 function Home:menuRows()
@@ -553,7 +590,7 @@ function Home:menuRows()
             self.wall = w[1]
             G_reader_settings:saveSetting("sios_home_wall", w[1])
             self.overlay = nil
-            self:rebuild()
+            self:applyChanges()
         end }
     end
     rows[#rows + 1] = { separator = true }
@@ -561,7 +598,7 @@ function Home:menuRows()
         self.dark = not self.dark
         G_reader_settings:saveSetting("sios_home_dark", self.dark)
         self.overlay = nil
-        self:rebuild()
+        self:applyChanges()
     end }
     rows[#rows + 1] = { separator = true }
     rows[#rows + 1] = { text = "Personalizar", fn = function() self:setOverlay("personalize") end }
@@ -622,7 +659,7 @@ function Home:setBigIcons(big)
     if self.big == big then return end
     self.big = big
     G_reader_settings:saveSetting("sios_home_big_icons", big)
-    self:rebuild()
+    self:applyChanges()
 end
 
 function Home:composeOverlay()
@@ -649,6 +686,16 @@ function Home:setOverlay(name)
     self:composeOverlay()
     self:reclaim()
     UIManager:setDirty(self, "ui")
+end
+
+-- Cambios que tardan (fondo, tamaño o estilo de iconos, widgets, páginas):
+-- pantalla con el logo mientras se rehace el inicio.
+function Home:applyChanges(refresh)
+    local done
+    pcall(function() done = require("ink/dialogos").working("Aplicando tus cambios…", true, true) end)
+    local ok, err = pcall(self.rebuild, self, refresh)
+    if done then pcall(done) end
+    if not ok then error(err) end
 end
 
 function Home:rebuild(refresh)

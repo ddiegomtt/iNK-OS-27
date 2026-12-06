@@ -175,7 +175,7 @@ function Home:setIconStyle(style)
     if self.icons == style then return end
     self.icons = style
     G_reader_settings:saveSetting("ink_icon_style", style)
-    self:rebuild()
+    self:applyChanges()
 end
 
 function Home:paintPersonalize(bb)
@@ -200,7 +200,7 @@ function Home:paintPersonalize(bb)
     self:hit(self.over_hits, x, y, self:px(100), self:px(92), function()
         self.dark = not self.dark
         G_reader_settings:saveSetting("sios_home_dark", self.dark)
-        self:rebuild()
+        self:applyChanges()
     end)
     -- Estilo de los iconos: Oscuro (fondo negro) y Claro (fondo blanco).
     local d = self:px(104)
@@ -273,7 +273,7 @@ function Home:paintWallpaper(bb)
         self.wall = pick
         G_reader_settings:saveSetting("sios_home_wall", pick)
         self.wall_pick, self.overlay = nil, nil
-        self:rebuild()
+        self:applyChanges()
     end)
     -- Fondos disponibles.
     local n = #WALLS

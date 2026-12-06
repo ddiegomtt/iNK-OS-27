@@ -448,7 +448,7 @@ function Home:removeWidget(i)
     local pages = M.pages()
     table.remove(pages[self.page], i)
     store(pages)
-    self:rebuild()
+    self:applyChanges()
 end
 
 function Home:addWidget(id)
@@ -457,7 +457,7 @@ function Home:addWidget(id)
     table.insert(pages[self.page], id)
     store(pages)
     self.overlay = nil
-    self:rebuild()
+    self:applyChanges()
     return true
 end
 

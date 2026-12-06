@@ -24,13 +24,12 @@ function M.backdrop(dst, src, w, h, Color8, gain, lift)
     local f = max(4, floor(min(w, h) / 200))
     local sw, sh = floor((w + f - 1) / f), floor((h + f - 1) / f)
     local small = {}
+    local w1, h1 = w - 1, h - 1
     for j = 0, sh - 1 do
+        local ya, yb = min(h1, floor((j + 0.25) * f)), min(h1, floor((j + 0.75) * f))
         for i = 0, sw - 1 do
-            local sum = 0
-            for _, p in ipairs({ { 0.25, 0.25 }, { 0.75, 0.25 }, { 0.25, 0.75 }, { 0.75, 0.75 } }) do
-                sum = sum + get(src, min(w - 1, floor((i + p[1]) * f)), min(h - 1, floor((j + p[2]) * f)))
-            end
-            small[j * sw + i] = sum / 4
+            local xa, xb = min(w1, floor((i + 0.25) * f)), min(w1, floor((i + 0.75) * f))
+            small[j * sw + i] = (get(src, xa, ya) + get(src, xb, ya) + get(src, xa, yb) + get(src, xb, yb)) / 4
         end
     end
     local R = 2
@@ -51,6 +50,34 @@ function M.backdrop(dst, src, w, h, Color8, gain, lift)
             small = out
         end
     end
+    -- Rápido: cada fila de la rejilla ya desenfocada se interpola en horizontal
+    -- una sola vez y se copia (en C) a las f filas que cubre.
+    local okfast = pcall(function()
+        local BB, ffi = require("ffi/blitbuffer"), require("ffi")
+        if dst:getType() ~= BB.TYPE_BB8 or dst:getRotation() ~= 0 or dst:getInverse() ~= 0 then error("raw") end
+        local base, stride = ffi.cast("uint8_t *", dst.data), tonumber(dst.stride)
+        local xs0, xs1, xt = {}, {}, {}
+        for x = 0, w - 1 do
+            local gx = clamp((x + 0.5) / f - 0.5, 0, sw - 1)
+            local x0 = floor(gx)
+            xs0[x], xs1[x], xt[x] = x0, min(sw - 1, x0 + 1), gx - x0
+        end
+        for j = 0, sh - 1 do
+            local y = j * f
+            if y > h - 1 then break end
+            local line = base + y * stride
+            local row = j * sw
+            for x = 0, w - 1 do
+                local v = (small[row + xs0[x]] * (1 - xt[x]) + small[row + xs1[x]] * xt[x]) * gain + lift
+                line[x] = v < 0 and 0 or (v > 255 and 255 or floor(v + 0.5))
+            end
+            for k = 1, f - 1 do
+                if y + k > h - 1 then break end
+                ffi.copy(base + (y + k) * stride, line, w)
+            end
+        end
+    end)
+    if okfast then return end
     -- Escritura directa en memoria cuando el búfer es el de 8 bits del Kindle.
     local ok_raw, raw, stride = pcall(function()
         local BB, ffi = require("ffi/blitbuffer"), require("ffi")
