@@ -324,7 +324,7 @@ end
 function M.run(plugin_dir)
     local NetworkMgr = require("ui/network/manager")
     NetworkMgr:runWhenOnline(function()
-        local done = require("ink/dialogos").working("Buscando actualizaciones…")
+        local done = require("ink/dialogos").working("Buscando actualizaciones…", true)
         local info, err = M.latest()
         done()
         if not info then
@@ -336,7 +336,7 @@ function M.run(plugin_dir)
             return tell("iNK OS 27 está al día (" .. mine .. ").")
         end
         require("ink/dialogos").confirm{
-            title = "Actualización de iNK OS 27",
+            title = "Actualización de iNK OS 27", logo = true,
             text = "Versión " .. info.version .. " · " .. friendlySize(info.size) .. "\n"
                 .. summary(info.notes) .. "\nTus libros y tus ajustes se conservan.",
             ok = "Actualizar ahora", cancel = "Más tarde",

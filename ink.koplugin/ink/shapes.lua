@@ -83,7 +83,7 @@ end
 -- `track`, empezando abajo a la izquierda. Sobre el gris `paper`.
 -- Devuelve las filas y el alto del lienzo.
 M.GAUGE_ASPECT = 32 / 41
-function M.gauge(d, pct, color, track, paper)
+function M.gauge(d, pct, color, track, paper, gap)
     local k = d / 41
     local cx, cy = 20.333 * k, 20.335 * k
     local rc, t = 18.833 * k, 3 * k
@@ -98,12 +98,20 @@ function M.gauge(d, pct, color, track, paper)
         return clamp01(cr - sqrt((x - px) ^ 2 + (y - py) ^ 2) + 0.5)
     end
     local h = floor(32 * k + 0.5)
+    -- `gap`: grados que se abren arriba (para el rayo de carga), con puntas redondas.
+    local top = 270 - start
+    local g1x, g1y, g2x, g2y
+    if gap then
+        g1x, g1y = pt(start + top - gap)
+        g2x, g2y = pt(start + top + gap)
+    end
     return M.raster(floor(d + 0.5), h, function(x, y)
         local dx, dy = x - cx, y - cy
         local dist = sqrt(dx * dx + dy * dy)
         local ring = clamp01(R - dist + 0.5) * clamp01(dist - (R - t) + 0.5)
         local rel = (atan2(dy, dx) * 180 / pi - start) % 360
         if rel > span then ring = 0 end
+        if gap and math.abs(rel - top) < gap then ring = 0 end
         local cov_f, cov_t = 0, 0
         if rel <= cut then cov_f = ring else cov_t = ring end
         if cut > 0 then
@@ -111,10 +119,37 @@ function M.gauge(d, pct, color, track, paper)
         end
         local ce = cap(x, y, ex, ey)
         if cut >= span then cov_f = max(cov_f, ce) else cov_t = max(cov_t, ce) end
+        if gap then
+            local c1, c2 = cap(x, y, g1x, g1y), cap(x, y, g2x, g2y)
+            if cut >= top - gap then cov_f = max(cov_f, c1) else cov_t = max(cov_t, c1) end
+            if cut >= top + gap then cov_f = max(cov_f, c2) else cov_t = max(cov_t, c2) end
+        end
         if cov_f <= 0 and cov_t <= 0 then return nil end
         if cov_f >= cov_t then return Geo.mix(paper, color, cov_f) end
         return Geo.mix(paper, track, cov_t)
     end), h
+end
+
+-- Rayo de carga de `w` x `h`: máscara negra sobre blanco (como el anillo).
+function M.bolt(w, h)
+    local P = { { 0.64, 0 }, { 0.02, 0.56 }, { 0.40, 0.56 }, { 0.30, 1 }, { 0.98, 0.40 }, { 0.58, 0.40 } }
+    local function inside(u, v)
+        local c = false
+        local j = #P
+        for i = 1, #P do
+            local xi, yi, xj, yj = P[i][1], P[i][2], P[j][1], P[j][2]
+            if (yi > v) ~= (yj > v) and u < (xj - xi) * (v - yi) / (yj - yi) + xi then c = not c end
+            j = i
+        end
+        return c
+    end
+    return M.raster(w, h, function(x, y)
+        local n = 0
+        for a = 0, 2 do for b = 0, 2 do
+            if inside((x - 0.5 + (a + 0.5) / 3) / w, (y - 0.5 + (b + 0.5) / 3) / h) then n = n + 1 end
+        end end
+        if n > 0 then return floor(255 - 255 * n / 9 + 0.5) end
+    end)
 end
 
 -- Sol de diámetro `d`: disco con ocho rayos.

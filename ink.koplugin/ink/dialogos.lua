@@ -65,6 +65,19 @@ local function card(d, bb, x, y, w, h)
     d.card = { x = p:x(x), y = p:px(y), w = p:px(w), h = p:px(h) }
 end
 
+-- El logo de iNK 27 (cuadrado, ya con su fondo): `side` puntos, esquina x, y.
+-- Se pinta tal cual, también de noche.
+local function logo(p, bb, x, y, side)
+    local d = p:px(side)
+    require("ink/originales").keep(Blitbuffer, bb, p:x(x), p:px(y), d, d, function(target, tx, ty)
+        local img = require("ui/widget/imagewidget"):new{ file = M.plugin_dir .. "iconos/logo/ink27.png",
+            width = d, height = d, alpha = true, original_in_nightmode = false }
+        img:paintTo(target, tx, ty)
+        img:free()
+    end)
+end
+M.logo = logo
+
 local DRAW = {}
 
 -- opts: title, text, ok, cancel, fn, destructive
@@ -72,13 +85,16 @@ function DRAW.confirm(d, bb)
     local p, o = d.p, d.opts
     local title = p:lines(o.title, 17, 264, "Bold", 3)
     local body = o.text and p:lines(o.text, 15, 264, "Regular", 9) or {}
-    local icon = (o.destructive or o.icon) and 40 or 0
+    local icon = o.logo and 84 or ((o.destructive or o.icon) and 40 or 0)
     local buttons = (o.destructive or o.stacked) and 100 or 48
     local h = 22 + icon + #title * 23 + (#body > 0 and 8 + #body * 20 or 0) + 18 + buttons + 14
     local x, y = 166, floor((840 - h) / 2)
     card(d, bb, x, y, 300, h)
     local ty = y + 22
-    if o.icon == "bateria" then
+    if o.logo then
+        logo(p, bb, x + 118, ty, 64)
+        ty = ty + icon
+    elseif o.icon == "bateria" then
         p:box(bb, x + 18, ty + 6, 26, 15, 4, 0xF4, 0x11)
         p:box(bb, x + 45, ty + 11, 3, 5, 1, 0x11)
         p:box(bb, x + 21, ty + 9, 5, 9, 1, 0x11)
@@ -288,7 +304,7 @@ end
 
 -- Tarjeta de cristal con rueda y texto, para esperas cortas («Buscando
 -- actualizaciones…»). Devuelve una función que la cierra.
-function M.working(text)
+function M.working(text, with_logo)
     local widget
     pcall(function()
         local Widget = require("ui/widget/widget")
@@ -296,11 +312,13 @@ function M.working(text)
         local Card = Widget:extend{ name = "sios_trabajando", covers_fullscreen = false }
         function Card:paintTo(bb)
             local ok, err = pcall(function()
-                local w, h = 300, 168
+                local w, h = 300, with_logo and 236 or 168
                 local x, y = (632 - w) / 2, floor((840 - h) / 2)
                 card({ p = p }, bb, x, y, w, h)
-                spinner(p, bb, p:x(316), p:px(y + 58))
-                p:label(bb, text, 316, y + 126, 17, { weight = "SemiBold", align = "center", max = w - 40 })
+                local top = 0
+                if with_logo then logo(p, bb, 316 - 32, y + 22, 64) top = 76 end
+                spinner(p, bb, p:x(316), p:px(y + 58 + top))
+                p:label(bb, text, 316, y + 126 + top, 17, { weight = "SemiBold", align = "center", max = w - 40 })
             end)
             if not ok then logger.warn("iNK trabajando:", err) end
         end

@@ -545,8 +545,15 @@ function M.install(c, expect)
         cap = ok and type(cap) == "number" and Device:hasBattery() and cap or nil
         if cap then
             local pct = max(0, min(1, cap / 100))
-            blend(bb, gx, y, (Shapes.gauge(d, pct, 0, 0, WHITE)), 0x50)
-            if pct > 0 then blend(bb, gx, y, (Shapes.gauge(d, pct, 0, WHITE, WHITE)), WHITE) end
+            local charging = false
+            pcall(function() charging = Device:getPowerDevice():isCharging() and true or false end)
+            local gap = charging and 19 or nil
+            blend(bb, gx, y, (Shapes.gauge(d, pct, 0, 0, WHITE, gap)), 0x50)
+            if pct > 0 then blend(bb, gx, y, (Shapes.gauge(d, pct, 0, WHITE, WHITE, gap)), WHITE) end
+            if charging then
+                local bw, bh = round(8 * k), round(13 * k)
+                blend(bb, gx + round(20.333 * k - bw / 2), y + round((20.335 - 18.833) * k - bh / 2), (Shapes.bolt(bw, bh)), WHITE)
+            end
         end
         -- Glifo del diseño: 18 x 13,333 (apagado: 14) sobre el anillo de 41.
         local iw, ih = round(18 * k), round((on and 13.3333 or 14) * k)

@@ -145,6 +145,15 @@ function Home:appIcon(bb, app, x, y, side)
     local shade = ({ 0x33, 0x55, 0x11, 0x66, 0x44 })[app.category]
     local g = floor(d * 0.6)
     require("ink/originales").keep(Blitbuffer, bb, x, y, d, d, function(target, tx, ty)
+        if app.plugin == "meguru" then
+            -- Icono de Meguru: su nombre en blanco sobre fondo negro.
+            self:fill(target, tx, ty, d, d, floor(d * 0.23), 0x00)
+            local w = floor(d * 0.78)
+            local h = floor(w * 0.375 + 0.5)
+            self:image(target, { file = self.plugin_dir .. "iconos/appsbib/meguru.png", width = w, height = h,
+                alpha = true }, tx + floor((d - w) / 2), ty + floor((d - h) / 2))
+            return
+        end
         self:fill(target, tx, ty, d, d, floor(d * 0.23), shade)
         require("ink/glass").stamp(target, Blitbuffer, tx + floor((d - g) / 2), ty + floor((d - g) / 2), g, g, 0xFF,
             function(tmp)

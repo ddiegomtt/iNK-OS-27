@@ -15,7 +15,7 @@ function M.install(_, expect)
         if not (item and item.callback) then return menu end
         local plain = item.callback
         item.callback = function(...)
-            local ok, done = pcall(require("ink/dialogos").working, "Buscando actualizaciones…")
+            local ok, done = pcall(require("ink/dialogos").working, "Buscando actualizaciones…", true)
             if not ok or not done then return plain(...) end
             local NetworkMgr = require("ui/network/manager")
             NetworkMgr:runWhenOnline(function()

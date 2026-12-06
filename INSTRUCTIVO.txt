@@ -149,7 +149,13 @@ Cómics y manga (necesita el plugin Meguru instalado):
     quedó en Ajustes. Dentro de un libro, su menú sigue igual.
   - No hay interruptor de "Liquid Glass" para Meguru: las ventanas de Meguru
     ya usan el estilo de iNK automáticamente.
+Logo y batería:
+  - El logo de iNK 27 aparece en las pantallas de actualización
+    ("Buscando actualizaciones…" y el aviso de nueva versión).
+  - Mientras el Kindle se carga, el anillo de batería (en el inicio y en el
+    centro de control) se abre arriba y muestra un rayo.
 Apps de la biblioteca:
+  - Meguru tiene su icono propio: su nombre en blanco sobre fondo negro.
   - Los plugins que faltaban (Rakuyomi, Reading Now, Kindle MTP, etc.) ahora
     tienen su propio icono.
 Para actualizar: copia la carpeta ink.koplugin como siempre, o usa

@@ -24,6 +24,7 @@ local Screen = Device.screen
 local floor, min, max = math.floor, math.min, math.max
 local C = Lienzo.new(Blitbuffer)
 local Color8 = Blitbuffer.Color8
+local Shapes = require("ink/shapes")
 
 local M = {}
 
@@ -440,8 +441,37 @@ function Home:drawClock(bb)
         if sum / n < 128 then ink, track = 0xFF, 0x77 else ink, track = 0x00, 0x77 end
         if sum / n > 190 then track = 0x99 end
     end
-    C.arc(bb, cx, cy, 18.833 * k, 3 * k, 150, 240, track)
-    if pct then C.arc(bb, cx, cy, 18.833 * k, 3 * k, 150, 240 * max(0, min(100, pct)) / 100, ink) end
+    local charging = false
+    pcall(function() charging = Device:hasBattery() and Device:getPowerDevice():isCharging() and true or false end)
+    if charging then
+        -- Cargando: el anillo se abre arriba y ahí va el rayo.
+        local gap = 19
+        local cut = 240 * max(0, min(100, pct or 0)) / 100
+        local function seg(a, b, color)
+            if b > a then C.arc(bb, cx, cy, 18.833 * k, 3 * k, 150 + a, b - a, color) end
+        end
+        seg(0, 120 - gap, track); seg(120 + gap, 240, track)
+        if pct then
+            seg(0, math.min(cut, 120 - gap), ink)
+            seg(120 + gap, math.max(cut, 120 + gap), ink)
+        end
+        local bw, bh = floor(8 * k + 0.5), floor(13 * k + 0.5)
+        local bx, by = floor(cx - bw / 2 + 0.5), floor(cy - 18.833 * k - bh / 2 + 0.5)
+        for _, q in ipairs(Shapes.bolt(bw, bh)) do
+            local cov = (255 - q.gray) / 255
+            for py = by + q.y, by + q.y + q.h - 1 do
+                for px = bx + q.x, bx + q.x + q.w - 1 do
+                    if px >= 0 and py >= 0 and px < bb:getWidth() and py < bb:getHeight() then
+                        local v = bb:getPixel(px, py):getColor8().a
+                        bb:setPixel(px, py, Color8(floor(v + (ink - v) * cov + 0.5)))
+                    end
+                end
+            end
+        end
+    else
+        C.arc(bb, cx, cy, 18.833 * k, 3 * k, 150, 240, track)
+        if pct then C.arc(bb, cx, cy, 18.833 * k, 3 * k, 150, 240 * max(0, min(100, pct)) / 100, ink) end
+    end
     local gw, gh = floor(18 * k + 0.5), floor((wifi and 13.333 or 14) * k + 0.5)
     pcall(Glass.stamp, bb, Blitbuffer, floor(cx - gw / 2), floor(y + 13.667 * k), gw, gh, ink, function(tmp)
         local icon = ImageWidget:new{ file = self.plugin_dir .. "iconos/estado/" .. (wifi and "ios_wifi.svg" or "ios_wifi_off.svg"),
