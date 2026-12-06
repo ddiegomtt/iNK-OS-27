@@ -388,6 +388,8 @@ end
 
 function Home:compose()
     if self.base then self.base:free() end
+    for _, b in pairs(self.blur_cache or {}) do b:free() end
+    self.blur_cache = nil
     local wall, blurred = self:loadWall()
     self.blurred = blurred
     self.base = Blitbuffer.new(self.W, self.H, Blitbuffer.TYPE_BB8)
@@ -521,17 +523,26 @@ function Home:glassOverContent(bb, x, y, w, h, r, alpha)
             line = self.dark and 0x66 or 0xB8, bw = max(2, floor(self:px(1.5))) })
         return
     end
-    local part = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
-    part:blitFrom(self.base, 0, 0, x, y, w, h)
-    local blurred_part = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
-    Glass.backdrop(blurred_part, part, w, h, Color8, 1, 0)
-    local soft = Blitbuffer.new(self.W, self.H, Blitbuffer.TYPE_BB8)
-    soft:blitFrom(blurred_part, x, y, 0, 0, w, h)
+    -- El desenfoque de lo que hay detrás se calcula una sola vez por pantalla
+    -- armada (se descarta en compose, o sea al cambiar fondo, widgets o página).
+    self.blur_cache = self.blur_cache or {}
+    local key = x .. "," .. y .. "," .. w .. "," .. h
+    local soft = self.blur_cache[key]
+    if not soft then
+        local part = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
+        part:blitFrom(self.base, 0, 0, x, y, w, h)
+        soft = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
+        Glass.backdrop(soft, part, w, h, Color8, 1, 0)
+        part:free()
+        self.blur_cache[key] = soft
+    end
+    local full = Blitbuffer.new(self.W, self.H, Blitbuffer.TYPE_BB8)
+    full:blitFrom(soft, x, y, 0, 0, w, h)
     local keep = self.blurred
-    self.blurred = soft
+    self.blurred = full
     local ok, err = pcall(self.glass, self, bb, x, y, w, h, r, alpha)
     self.blurred = keep
-    part:free() blurred_part:free() soft:free()
+    full:free()
     if not ok then error(err) end
 end
 

@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.5.5) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.5.6) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -134,6 +134,11 @@ Excepciones, a propósito:
 - Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
   biblioteca para que no quedes atrapado.
 
+
+NOVEDADES DE LA 1.5.6
+---------------------
+Con Liquid Glass activado, el desenfoque de lo que hay detrás de cada hoja se
+calcula una sola vez y se reutiliza hasta que cambies de fondo, widgets o página.
 
 NOVEDADES DE LA 1.5.5
 ---------------------
