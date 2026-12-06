@@ -51,17 +51,69 @@ function M.lastBook()
 end
 
 -- Portada como BlitBuffer (del llamador, que debe liberarlo) o nil.
+-- Con el índice de KOReader (CoverBrowser) no se abre nunca el libro en el
+-- hilo de la pantalla: si la miniatura aún no está, se pide al proceso de
+-- fondo del propio KOReader y se devuelve nil, "pending" (como hace SimpleUI).
+-- Segundo valor: "none" si el libro no tiene portada, "pending" si viene en camino.
+local function manager()
+    local ok, bim = pcall(require, "bookinfomanager")
+    if not (ok and type(bim) == "table" and bim.getBookInfo) then
+        ok, bim = pcall(require, "plugins/coverbrowser.koplugin/bookinfomanager")
+    end
+    if ok and type(bim) == "table" and bim.getBookInfo then return bim end
+end
+
+local queue, queued, tries, flushing = {}, {}, {}, false
+
+local function flush()
+    flushing = false
+    if #queue == 0 then return end
+    local files = {}
+    for _, fp in ipairs(queue) do files[#files + 1] = { filepath = fp } end
+    queue = {}
+    local bim = manager()
+    local ok, res = false, nil
+    if bim and bim.extractInBackground then ok, res = pcall(bim.extractInBackground, bim, files) end
+    if not ok or res == false then
+        for _, f in ipairs(files) do queued[f.filepath] = nil end
+    end
+end
+
+-- ¿Sigue trabajando el proceso de fondo?
+function M.extracting()
+    local bim = manager()
+    return bim and bim.isExtractingInBackground and bim:isExtractingInBackground() or false
+end
+
+-- Terminó el proceso y faltan portadas: se pueden volver a pedir (hasta 2 veces).
+function M.rearm() queued = {} end
+
 function M.cover(file)
-    local bb = try("portada en caché", function()
-        local manager = package.loaded["bookinfomanager"]
-        if not manager then return end
-        local info = manager:getBookInfo(file, true)
-        if info and info.has_cover and not info.ignore_cover then return info.cover_bb end
-    end)
-    if bb then return bb end
-    return try("portada del libro", function()
+    local bim = manager()
+    if bim then
+        local ok, info = pcall(bim.getBookInfo, bim, file, true)
+        if ok and info and info.cover_fetched then
+            if info.has_cover and not info.ignore_cover and info.cover_bb then return info.cover_bb end
+            return nil, "none"
+        end
+        if ok and (tries[file] or 0) < 2 then
+            if not queued[file] then
+                queued[file], tries[file] = true, (tries[file] or 0) + 1
+                queue[#queue + 1] = file
+                if not flushing then
+                    flushing = true
+                    require("ui/uimanager"):nextTick(flush)
+                end
+            end
+            return nil, "pending"
+        end
+    end
+    -- Sin el índice de KOReader (o tras reintentos): se abre el libro.
+    local bb = try("portada del libro", function()
         return (require("apps/filemanager/filemanagerbookinfo"):getCoverImage(nil, file))
     end)
+    if bb then return bb end
+    return nil, "none"
 end
 
 local function dayKey(t) return os.date("%Y-%m-%d", t) end

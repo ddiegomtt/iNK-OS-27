@@ -205,18 +205,26 @@ function Base:cover(bb, file, x, y, w, h, o)
     self:frame(bb, x, y, w, h, r, o.line or 0x99)
 end
 
--- Lee las portadas que faltan, de a una, y repinta al terminar.
+-- Lee las portadas que faltan, de a una, y repinta al terminar. Las que KOReader
+-- aún está extrayendo en segundo plano se reintentan cada segundo (hasta 10 veces).
 function Base:loadPending()
     if self.loading or not self.pending or #self.pending == 0 then return end
     self.loading = true
-    local loaded = false
+    local loaded, retry, rounds = false, {}, 0
     local function step()
         if self.closed then return end
         local job = table.remove(self.pending, 1)
         while job and Datos.cachedCover(job.file, job.w, job.h) ~= nil do job = table.remove(self.pending, 1) end
         if job then
-            if Datos.loadCover(Blitbuffer, job.file, job.w, job.h) then loaded = true end
+            local got = Datos.loadCover(Blitbuffer, job.file, job.w, job.h)
+            if got then loaded = true elseif got == nil then retry[#retry + 1] = job end
             UIManager:scheduleIn(0.05, step)
+        elseif #retry > 0 and rounds < 10 then
+            rounds = rounds + 1
+            self.pending, retry = retry, {}
+            if not require("ink/datos_inicio").extracting() then require("ink/datos_inicio").rearm() end
+            if loaded then loaded = false self:refresh("ui") end
+            UIManager:scheduleIn(1, step)
         else
             self.loading = false
             if loaded then self:refresh("ui") end

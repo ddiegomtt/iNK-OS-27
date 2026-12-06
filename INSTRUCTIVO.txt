@@ -157,6 +157,10 @@ Logo y batería:
 Más rápido:
   - Las portadas ya leídas se conservan al cambiar de pantalla, así que al
     volver a Archivos o a la biblioteca aparecen al instante.
+  - Si una portada todavía no está guardada, iNK ya no abre el libro para
+    sacarla (eso congelaba la pantalla): se la pide a KOReader en segundo
+    plano y aparece sola en unos segundos. Funciona mejor con el plugin
+    "Cover Browser" de KOReader activado; sin él, iNK lee la portada como antes.
 Apps de la biblioteca:
   - Meguru tiene su icono propio: su nombre en blanco sobre fondo negro.
   - Los plugins que faltaban (Rakuyomi, Reading Now, Kindle MTP, etc.) ahora

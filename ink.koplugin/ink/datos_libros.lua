@@ -391,9 +391,10 @@ function M.loadCover(BB, file, w, h)
     local key = M.coverKey(file, w, h)
     if cache[key] ~= nil then return cache[key] end
     local result = false
+    local pending = false
     try("portada", function()
-        local source = require("ink/datos_inicio").cover(file)
-        if not source then return end
+        local source, why = require("ink/datos_inicio").cover(file)
+        if not source then pending = why == "pending" return end
         local k = math.max(w / source:getWidth(), h / source:getHeight())
         local sw, sh = math.max(w, math.floor(source:getWidth() * k + 0.5)),
             math.max(h, math.floor(source:getHeight() * k + 0.5))
@@ -404,6 +405,7 @@ function M.loadCover(BB, file, w, h)
         source:free()
         result = out
     end)
+    if pending then return nil end  -- viene en camino: no se recuerda como "sin portada"
     cache[key] = result
     order[#order + 1] = key
     if #order > LIMIT then
