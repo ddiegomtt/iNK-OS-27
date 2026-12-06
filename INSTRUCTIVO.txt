@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.5.1) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.5.2) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -135,6 +135,12 @@ Excepciones, a propósito:
   biblioteca para que no quedes atrapado.
 
 
+NOVEDADES DE LA 1.5.2
+---------------------
+  - Se quitó el gesto de deslizar desde abajo dentro de un libro: abría
+    configuraciones. Fuera de los libros sigue igual.
+
+
 NOVEDADES DE LA 1.5.1
 ---------------------
   - La biblioteca de KOReader ya no se ve al cerrar un libro: el inicio de iNK
@@ -143,7 +149,8 @@ NOVEDADES DE LA 1.5.1
   - La biblioteca de apps abre mucho más rápido (la lista y los iconos se
     preparan una sola vez).
   - Gestos como en iOS: deslizar desde el borde de abajo hacia arriba vuelve
-    al inicio (también dentro de un libro). En pantallas sin el botón "<",
+    al inicio (en las pantallas de iNK; dentro de un libro no hay gestos de
+    borde, para no abrir ajustes sin querer). En pantallas sin el botón "<",
     deslizar desde el borde izquierdo hacia la derecha retrocede un nivel.
   - La ventana de actualización ahora tiene los botones uno sobre otro, y solo
     muestra la versión y el tamaño.
