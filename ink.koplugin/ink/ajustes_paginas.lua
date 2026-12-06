@@ -1395,6 +1395,15 @@ local function general()
                 sshRow(app, "ssh"),
             } },
             { t = "card", rows = {
+                { label = "Registro de diagnóstico", icon = "informacion",
+                    switch = require("ink/registro").enabled(), tap = function()
+                        local R = require("ink/registro")
+                        R.set(not R.enabled())
+                        app:refresh()
+                    end },
+            } },
+            { t = "note", text = "Anota en koreader/ink_registro.log qué tarda y qué falla, para encontrar lo lento. No guarda textos de tus libros. Se ve conectando el Kindle por USB." },
+            { t = "card", rows = {
                 nav("Disposiciones legales y licencias", "disposiciones_legales_y_licencias",
                     function() app:info(LEGAL) end),
             } },

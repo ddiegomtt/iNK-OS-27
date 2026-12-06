@@ -416,4 +416,11 @@ function M.loadCover(BB, file, w, h)
     return result
 end
 
+pcall(function()
+    local R = require("ink/registro")
+    R.wrap(M, "loadCover", "portada.recortar", 25)
+    R.wrap(M, "scan", "carpeta.leer")
+    R.wrap(M, "list", "carpeta.listar")
+end)
+
 return M

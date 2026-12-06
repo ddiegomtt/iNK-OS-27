@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.5.2) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.5.3) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -133,6 +133,19 @@ Excepciones, a propósito:
 - Mientras seleccionas varios archivos.
 - Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
   biblioteca para que no quedes atrapado.
+
+
+NOVEDADES DE LA 1.5.3
+---------------------
+- Registro de diagnóstico: anota qué cosas tardan o fallan para poder
+  mejorarlas. Se enciende y apaga en Ajustes > General > "Registro de
+  diagnóstico" (viene encendido). No guarda textos ni nombres de tus libros.
+  Para enviarlo: conecta el Kindle por USB y copia
+  "koreader/ink_registro.log" (y "ink_registro.log.1" si existe).
+  Usa un reloj pequeño cada 2 segundos: gasta muy poca batería. Si no lo
+  necesitas, apágalo.
+- El menú de KOReader ya no muestra la hora ni la batería en su parte
+  inferior.
 
 
 NOVEDADES DE LA 1.5.2

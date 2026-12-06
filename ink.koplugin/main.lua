@@ -282,6 +282,7 @@ end
 -- Al enchufar o desenchufar, el anillo de batería cambia al momento (rayo).
 local function chargeChanged()
     if off() then return end
+    pcall(function() require("ink/registro").event("cargador cambió") end)
     pcall(function()
         local home = require("ink/inicio").current
         if home and home.paintClock then home:paintClock() end
@@ -302,6 +303,7 @@ function Ink:init()
     replaceLibrary()
     if not off() then pcall(function() require("ink/comics").attach(self.ui) end) end
     wake("start")
+    if not off() then pcall(function() require("ink/registro").start(PLUGIN_DIR) end) end
     if self.ui.document then
         reader("prepare", self.ui)
         chapters("install", PLUGIN_DIR)
@@ -356,6 +358,7 @@ end
 
 -- Suspender no es un cierre: se marca limpio, y al despertar vuelve el latido.
 function Ink:onSuspend()
+    pcall(function() local r = require("ink/registro") r.event("reposo") r.stop() end)
     pcall(require("ink/seguro").clean)
     wake("cancel")
     wifiAuto("stop")
@@ -363,6 +366,7 @@ end
 function Ink:onResume()
     pcall(require("ink/seguro").beat, os.time())
     wake("wake")
+    pcall(function() require("ink/registro").resume() end)
     wifiAuto("start")
     battery()
 end

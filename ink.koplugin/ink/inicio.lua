@@ -847,5 +847,14 @@ function M.show(plugin_dir, ui)
     return true
 end
 
+-- Registro de diagnóstico: mide las partes que más pueden tardar.
+pcall(function()
+    local R = require("ink/registro")
+    for _, name in ipairs({ "compose", "rebuild", "setPage", "paintLibrary", "paintFolder", "loadApps", "openApp",
+            "setOverlay", "drawClock" }) do
+        R.wrap(Home, name, "inicio." .. name)
+    end
+    R.wrap(M, "show", "inicio.show", 0)
+end)
 require("ink/guard").widget(Home, "inicio")
 return M

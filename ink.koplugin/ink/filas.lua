@@ -343,6 +343,16 @@ function M.install(c, expect)
         if IconWidget then IconWidget.alpha = had_alpha end
         if not res[1] then error(res[2], 0) end
         table.remove(res, 1)
+        -- Sin hora ni batería en el pie del menú: iNK ya las muestra a su manera.
+        pcall(function()
+            local tb = self.time_info
+            if tb then
+                tb.setText = function() end
+                tb.callback = function() end
+                tb.hold_callback = function() end
+                if tb.text ~= "" then tb.text = "" end
+            end
+        end)
         local ok, err = pcall(function()
             if self.menu_frame then self.menu_frame.background = Color8(BG) end
             -- ImageWidget lee `alpha` al PINTAR: si el bitmap conserva su

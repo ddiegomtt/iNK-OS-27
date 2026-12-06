@@ -159,4 +159,11 @@ function M.stats(now)
     end)
 end
 
+pcall(function()
+    local R = require("ink/registro")
+    R.wrap(M, "cover", "portada.leer", 25)
+    R.wrap(M, "lastBook", "inicio.ultimo_libro")
+    R.wrap(M, "stats", "inicio.estadisticas")
+end)
+
 return M

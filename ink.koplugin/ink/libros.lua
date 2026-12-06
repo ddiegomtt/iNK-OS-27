@@ -912,5 +912,6 @@ function M.show(plugin_dir, where)
     return true
 end
 
+pcall(function() require("ink/registro").wrap(M, "show", "libros.abrir", 0) end)
 require("ink/guard").widget(M.App, "libros")
 return M

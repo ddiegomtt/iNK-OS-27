@@ -588,5 +588,11 @@ function Base:onCloseWidget()
     if not self.leaving and home and home.reload then home:reload() end
 end
 
+pcall(function()
+    local R = require("ink/registro")
+    for _, name in ipairs({ "paintPage", "paintContent", "tab", "loadPending", "openBook", "push", "back" }) do
+        R.wrap(Base, name, "app." .. name)
+    end
+end)
 require("ink/guard").widget(Base, "app")
 return Base
