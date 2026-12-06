@@ -146,21 +146,23 @@ end
 
 function Home:appIcon(bb, app, x, y, side)
     local d = self:px(side)
-    local shade = ({ 0x33, 0x55, 0x11, 0x66, 0x44 })[app.category]
+    local light = self.icons == "claro"
+    local shade = light and ({ 0xE6, 0xDC, 0xF2, 0xD0, 0xDC })[app.category]
+        or ({ 0x33, 0x55, 0x11, 0x66, 0x44 })[app.category]
     local g = floor(d * 0.6)
     require("ink/originales").keep(Blitbuffer, bb, x, y, d, d, function(target, tx, ty)
         if app.plugin == "meguru" then
-            -- Icono de Meguru: su nombre en blanco sobre fondo negro.
-            self:fill(target, tx, ty, d, d, floor(d * 0.23), 0x00)
+            -- Icono de Meguru: su nombre sobre un fondo liso (negro u blanco).
+            self:fill(target, tx, ty, d, d, floor(d * 0.23), light and 0xF2 or 0x00)
             local w = floor(d * 0.78)
             local h = floor(w * 0.375 + 0.5)
-            self:image(target, { file = self.plugin_dir .. "iconos/appsbib/meguru.png", width = w, height = h,
-                alpha = true }, tx + floor((d - w) / 2), ty + floor((d - h) / 2))
+            self:image(target, { file = self.plugin_dir .. "iconos/appsbib/" .. (light and "meguru_claro" or "meguru") .. ".png",
+                width = w, height = h, alpha = true }, tx + floor((d - w) / 2), ty + floor((d - h) / 2))
             return
         end
-        self:fill(target, tx, ty, d, d, floor(d * 0.23), shade)
-        require("ink/glass").stampCached(target, Blitbuffer, tx + floor((d - g) / 2), ty + floor((d - g) / 2), g, g, 0xFF,
-            app.icon, function(tmp)
+        self:fill(target, tx, ty, d, d, floor(d * 0.23), shade or (light and 0xDC or 0x44))
+        require("ink/glass").stampCached(target, Blitbuffer, tx + floor((d - g) / 2), ty + floor((d - g) / 2), g, g,
+            light and 0x11 or 0xFF, app.icon, function(tmp)
                 self:image(tmp, { file = self.plugin_dir .. "iconos/appsbib/" .. app.icon .. ".svg",
                     width = g, height = g, alpha = true }, 0, 0)
             end)

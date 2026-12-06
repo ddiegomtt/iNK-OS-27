@@ -13,7 +13,13 @@ local C = Lienzo.new(Blitbuffer)
 
 local M = {}
 M.KEY = "ink_widgets"
-M.PAGES = 3
+M.MAX = 6
+M.COUNT_KEY = "ink_widgets_count"
+-- Cuántas páginas de widgets hay (entre 1 y 6). De fábrica, 3.
+function M.count()
+    local n = tonumber(G_reader_settings:readSetting(M.COUNT_KEY)) or 3
+    return max(1, min(M.MAX, floor(n)))
+end
 M.DEFAULT = {
     { "fecha", "meta", "racha", "seguir", "cita", "accesos" },
     { "leyendo", "semana" },
@@ -21,6 +27,7 @@ M.DEFAULT = {
 }
 -- Ancho y alto en puntos (sin el nombre).
 local SIZES = { s = { 173, 173 }, m = { 560, 181 }, l = { 560, 567 } }
+M.SIZES = SIZES
 
 local MONTHS = { "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
     "septiembre", "octubre", "noviembre", "diciembre" }
@@ -30,7 +37,7 @@ local LETTERS = { "D", "L", "M", "X", "J", "V", "S" }
 function M.pages()
     local saved = G_reader_settings:readSetting(M.KEY)
     local out = {}
-    for i = 1, M.PAGES do
+    for i = 1, M.count() do
         out[i] = {}
         for _, id in ipairs((saved or M.DEFAULT)[i] or {}) do
             if M.catalog[id] then out[i][#out[i] + 1] = id end
@@ -40,6 +47,26 @@ function M.pages()
 end
 
 local function store(pages) G_reader_settings:saveSetting(M.KEY, pages) end
+
+-- Agrega una página vacía al final (hasta 6).
+function M.addPage()
+    local pages = M.pages()
+    if #pages >= M.MAX then return false end
+    pages[#pages + 1] = {}
+    store(pages)
+    G_reader_settings:saveSetting(M.COUNT_KEY, #pages)
+    return true
+end
+
+-- Quita la página k con sus widgets. Siempre queda una.
+function M.removePage(k)
+    local pages = M.pages()
+    if #pages <= 1 or not pages[k] then return false end
+    table.remove(pages, k)
+    store(pages)
+    G_reader_settings:saveSetting(M.COUNT_KEY, #pages)
+    return true
+end
 
 -- Posición de cada widget (puntos). nil en los que ya no caben.
 function M.layout(ids)
@@ -311,20 +338,10 @@ function Home:paintWidgets(bb)
         end
     end
     if self.editing then
-        local function pill(x, str, fn)
-            p:shade(bb, p:x(x), p:px(16), p:px(96), p:px(44), p:px(22), 10, 4, 0.14)
-            p:box(bb, x, 16, 96, 44, 22, 0xF6, 0xBB)
-            text(p, bb, str, x + 48, 38, 16, { weight = "SemiBold", align = "center" })
-            self:hit(self.hits, p:x(x), p:px(8), p:px(96), p:px(60), fn)
-        end
-        pill(24, "Añadir", function()
-            self.gallery = 1
-            self:setOverlay("gallery")
-        end)
-        pill(512, "Listo", function() self:setEditing(false) end)
+        self:paintEditPills(bb)
     end
     -- Puntos de página.
-    local dots = M.PAGES + 2  -- el inicio, los widgets y la biblioteca de apps
+    local dots = M.count() + 2  -- el inicio, los widgets y la biblioteca de apps
     local width = 17 * dots + 13
     p:box(bb, 316 - width / 2, 690, width, 28, 14, 0xF2)
     for i = 1, dots do
@@ -364,7 +381,7 @@ local function trim(self, around)
 end
 
 function Home:prefetch(n)
-    if self.closed or self.overlay or self.editing or self.saved[n] or n < 0 or n > M.PAGES + 1 then return end
+    if self.closed or self.overlay or self.editing or self.saved[n] or n < 0 or n > M.count() + 1 then return end
     local keep, page = grab(self), self.page
     self.base, self.clock_back, self.page = nil, nil, n
     local ok, err = pcall(self.compose, self)
@@ -374,12 +391,12 @@ function Home:prefetch(n)
 end
 
 function Home:setPage(n)
-    n = max(0, min(M.PAGES + 1, n))  -- la última es la biblioteca de apps
+    n = max(0, min(M.count() + 1, n))  -- la última es la biblioteca de apps
     local old = self.page or 0
     if n == old then return end
     local forward = n > old
     self.page = n
-    if n == 0 or n > M.PAGES then self.editing = false end
+    if n == 0 or n > M.count() then self.editing = false end
     self.saved = self.saved or {}
     local moving = require("ink/movimiento").slide(forward and "left" or "right")
     -- Cada 6 cambios, un refresco completo limpia los restos de la pantalla.
@@ -442,42 +459,6 @@ function Home:addWidget(id)
     self.overlay = nil
     self:rebuild()
     return true
-end
-
-function Home:turnGallery(d)
-    self.gallery = (self.gallery - 1 + d) % #M.ORDER + 1
-    self:setOverlay("gallery")
-end
-
-function Home:paintGallery(bb)
-    local p = self:painter()
-    local id = M.ORDER[self.gallery]
-    local w = M.catalog[id]
-    p:box(bb, 10, 40, 612, 790, 38, 0xEE, 0xBB)
-    self.menu_box = { x = p:x(10), y = p:px(40), w = p:px(612), h = p:px(790) }
-    text(p, bb, w.name, 316, 120, 24, { weight = "Bold", align = "center" })
-    text(p, bb, w.note, 316, 152, 14, { gray = 0x55, align = "center" })
-    local size = SIZES[w.size]
-    local scale_ok = w.size == "l"
-    local r = { x = floor((632 - size[1]) / 2), y = scale_ok and 172 or 300, w = size[1], h = size[2] }
-    local ok, err = pcall(w.draw, self, p, bb, r)
-    if not ok then logger.warn("iNK widget " .. id .. ":", err) end
-    local function round(x, str, fn)
-        p:box(bb, x, 60, 44, 44, 22, 0xFF, 0xBB)
-        text(p, bb, str, x + 22, 82, 20, { align = "center" })
-        self:hit(self.over_hits, p:x(x), p:px(60), p:px(44), p:px(44), fn)
-    end
-    round(30, "‹", function() self:turnGallery(-1) end)
-    round(80, "›", function() self:turnGallery(1) end)
-    round(558, "×", function() self:setOverlay(nil) end)
-    for i = 1, #M.ORDER do
-        C.disc(bb, p:x(316 + (i - (#M.ORDER + 1) / 2) * 16), p:px(750), p:px(3.5), i == self.gallery and 0x11 or 0xAA)
-    end
-    local fits = M.fits(M.pages()[self.page], id)
-    p:box(bb, 146, 766, 340, 48, 24, fits and 0x11 or 0xCC)
-    text(p, bb, fits and "+  Añadir widget" or "No cabe en esta página", 316, 790, 17,
-        { weight = "SemiBold", gray = fits and 0xFF or 0x44, align = "center" })
-    self:hit(self.over_hits, p:x(146), p:px(766), p:px(340), p:px(48), function() self:addWidget(id) end)
 end
 
 end })

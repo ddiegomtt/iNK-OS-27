@@ -109,6 +109,7 @@ function Home:init()
     self.wall = setting("sios_home_wall", "pliegues")
     self.dark = setting("sios_home_dark", false)
     self.big = setting("sios_home_big_icons", false)
+    self.icons = setting("ink_icon_style", "oscuro")
     self.book = Datos.lastBook()
     if self.book then self.cover = M.cachedCover(self.book.file) end
     self.stats = Datos.stats(os.time())
@@ -181,7 +182,7 @@ end
 
 function Home:icon(bb, id, x, y, size)
     local d = self:px(size or 56)
-    if not self:image(bb, { file = self.plugin_dir .. "iconos/inicio/" .. id .. ".png", width = d, height = d,
+    if not self:image(bb, { file = self.plugin_dir .. "iconos/inicio/" .. (self.icons == "claro" and "claro/" or "") .. id .. ".png", width = d, height = d,
             alpha = true, keep = true }, x, y) then
         C.rrect(bb, x, y, d, d, self:px(14), { fill = 0x11 })
     end
@@ -379,7 +380,7 @@ function Home:compose()
     self.base = Blitbuffer.new(self.W, self.H, Blitbuffer.TYPE_BB8)
     self.base:blitFrom(wall, 0, 0, 0, 0, self.W, self.H)
     self.hits = {}
-    if (self.page or 0) > require("ink/inicio_widgets").PAGES then
+    if (self.page or 0) > require("ink/inicio_widgets").count() then
         self:paintLibrary(self.base)
     elseif (self.page or 0) > 0 then
         self:paintWidgets(self.base)
@@ -597,7 +598,8 @@ function Home:composeOverlay()
     local over = Blitbuffer.new(self.W, self.H, Blitbuffer.TYPE_BB8)
     over:blitFrom(self.base, 0, 0, 0, 0, self.W, self.H)
     local painters = { menu = self.paintMenu, personalize = self.paintPersonalize, gallery = self.paintGallery,
-        folder = self.paintFolder }
+        folder = self.paintFolder, editmenu = self.paintEditMenu, pages = self.paintPages,
+        confirmpage = self.paintConfirmPage, wallpaper = self.paintWallpaper }
     local ok, err = pcall(painters[self.overlay], self, over)
     if ok then
         self.over = over
@@ -660,7 +662,7 @@ function Home:onTapHome(_, ges)
 end
 
 function Home:onHoldHome()
-    if self.overlay or (self.page or 0) > require("ink/inicio_widgets").PAGES then return true end
+    if self.overlay or (self.page or 0) > require("ink/inicio_widgets").count() then return true end
     -- Como en iOS: mantener presionado edita las páginas de widgets.
     if (self.page or 0) == 0 then self.page = 1 end
     self:setEditing(true)
@@ -699,6 +701,8 @@ function Home:onSwipeHome(_, ges)
         self:turnGallery(dir == "west" and 1 or -1)
     elseif self.overlay == "folder" and (dir == "west" or dir == "east") then
         self:turnFolder(dir == "west" and 1 or -1)
+    elseif self.overlay == "pages" or self.overlay == "wallpaper" or self.overlay == "confirmpage" then
+        return true
     elseif self.overlay then self:setOverlay(nil)
     elseif dir == "west" then self:setPage((self.page or 0) + 1)
     elseif dir == "east" then self:setPage((self.page or 0) - 1)
@@ -706,8 +710,8 @@ function Home:onSwipeHome(_, ges)
         -- Como en iOS: desde el borde de abajo se vuelve a la primera página.
         -- Nunca cierra el inicio (dejaba a la vista la biblioteca de KOReader).
         if ges.pos.y > self.H - floor(self.H / 8) then self:setPage(0)
-        elseif (self.page or 0) > require("ink/inicio_widgets").PAGES then self:scrollLibrary(1) end
-    elseif dir == "south" and (self.page or 0) > require("ink/inicio_widgets").PAGES then
+        elseif (self.page or 0) > require("ink/inicio_widgets").count() then self:scrollLibrary(1) end
+    elseif dir == "south" and (self.page or 0) > require("ink/inicio_widgets").count() then
         self:scrollLibrary(-1)
     end
     return true
@@ -750,6 +754,7 @@ local function send(fm, name)
 end
 
 require("ink/inicio_widgets")(Home)
+require("ink/inicio_editar")(Home)
 require("ink/biblioteca_apps")(Home)
 
 M.ACTIONS = {
@@ -778,6 +783,7 @@ function Home:reload()
     self.wall = setting("sios_home_wall", "pliegues")
     self.dark = setting("sios_home_dark", false)
     self.big = setting("sios_home_big_icons", false)
+    self.icons = setting("ink_icon_style", "oscuro")
     self.book = Datos.lastBook()
     self.cover = self.book and M.cachedCover(self.book.file) or nil
     self.overlay = nil

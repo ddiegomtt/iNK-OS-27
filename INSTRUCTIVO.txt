@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.5.3) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.5.4) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -134,6 +134,24 @@ Excepciones, a propósito:
 - Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
   biblioteca para que no quedes atrapado.
 
+
+NOVEDADES DE LA 1.5.4
+---------------------
+Editar el inicio, al estilo de iOS 27. Mantén presionado un espacio vacío
+del inicio (modo editar) y arriba verás un pincel y un visto.
+- El pincel abre un menú con cuatro opciones:
+  1. Agregar widget: una hoja nueva (reemplaza la galería anterior). Toca un
+     widget para agregarlo; desliza hacia los lados para ver más.
+  2. Personalizar: el sol cambia entre claro y obscuro, los cuadros cambian el
+     tamaño de los iconos, y ahora puedes elegir el estilo de los iconos:
+     "Oscuro" (fondo negro, icono blanco) o "Claro" (fondo blanco, icono
+     negro). Se aplica al inicio, a la biblioteca de apps y al dock.
+  3. Fondo de pantalla: pantalla con vista previa. Elige un fondo y toca
+     "Listo" para aplicarlo, o "Cancelar" para dejarlo como estaba.
+  4. Editar páginas: muestra todas las páginas de widgets. El "−" quita una
+     página (pide confirmación y borra sus widgets), y "Agregar página" suma
+     una vacía. Hay de 1 a 6 páginas. Tocar una página te lleva a ella.
+- El visto (arriba a la derecha) termina el modo editar.
 
 NOVEDADES DE LA 1.5.3
 ---------------------
