@@ -10,6 +10,9 @@ con su propia versión fija de KOReader.
   - `frontend/ui/font.lua` + `fonts/Inter-*.otf`: toda la interfaz con la letra Inter.
   - `frontend/ui/size.lua`: esquinas redondeadas de ventanas (22) y botones (18).
   - `frontend/ui/widget/notification.lua`: avisos breves en cápsula.
+  - `frontend/pluginloader.lua`: iNK se carga siempre; no es un plugin que se pueda apagar ni aparece en la lista de plugins.
+  - `frontend/gettext.lua`: en pantalla el programa se llama "iNK" (no cambia rutas ni direcciones).
+  - `resources/koreader.png`: la imagen de arranque y de reposo por defecto es el logo de iNK.
   El plugin detecta el archivo `INK_VERSION` y, si existe, deja de aplicar esos cambios por su cuenta.
 - `build_ink.sh /ruta/a/koreader`: arma el zip (`koreader/` listo para copiar al Kindle).
 

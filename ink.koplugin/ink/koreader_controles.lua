@@ -31,18 +31,22 @@ function M.install(c, expect)
         if not f then return end
         local primary = b._ink_capsule == "primary" and b.enabled ~= false and not b.icon
         f.radius = math.floor(f:getSize().h / 2)
+        if Button.ink_native and b.inkDress then return b:inkDress() end  -- colores: los pone el botón de iNK
         f.background = primary and BB.COLOR_BLACK or FILL
         if b.label_widget and b.text then
             b.label_widget.fgcolor = primary and BB.COLOR_WHITE
                 or (b.enabled == false and BB.COLOR_DARK_GRAY or BB.COLOR_BLACK)
         end
     end
-    for _, name in ipairs({ "init", "enable", "disable" }) do
-        local orig = Button[name]
-        Button[name] = function(self, ...)
-            local res = orig(self, ...)
-            dress(self)
-            return res
+    -- En el KOReader de iNK el botón ya se viste solo (Button.ink_native).
+    if not Button.ink_native then
+        for _, name in ipairs({ "init", "enable", "disable" }) do
+            local orig = Button[name]
+            Button[name] = function(self, ...)
+                local res = orig(self, ...)
+                dress(self)
+                return res
+            end
         end
     end
 

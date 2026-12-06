@@ -222,10 +222,10 @@ function Button:init()
         background_color = self.background
         border_color = background_color -- without black border
         radius = self.radius or Size.radius.button -- with rounded corners
-    elseif self.text and not self.icon and self.ink_capsule ~= false then
+    elseif self._ink_capsule and self.text and not self.icon then
         -- iNK OS 27: cápsula gris (la acción principal, negra con letra blanca).
         -- Antes esto lo hacía un parche que envolvía init/enable/disable.
-        local primary = self.ink_capsule == "primary" and self.enabled ~= false
+        local primary = self._ink_capsule == "primary" and self.enabled ~= false
         background_color = primary and Blitbuffer.COLOR_BLACK or Blitbuffer.Color8(0xE4)
         border_color = background_color
         capsule = true
@@ -325,6 +325,22 @@ function Button:onUnfocus()
     return true
 end
 
+-- iNK OS 27: colores de la cápsula según el estado (negra con letra blanca si es
+-- la acción principal y está activa; gris en cualquier otro caso).
+Button.ink_native = true
+function Button:inkDress()
+    local f = self._ink_capsule and self.frame
+    if not f or self.icon or not self.text then return end
+    local primary = self._ink_capsule == "primary" and self.enabled ~= false
+    f.background = primary and Blitbuffer.COLOR_BLACK or Blitbuffer.Color8(0xE4)
+    f.color = f.background
+    if self.label_widget then
+        self.label_widget.fgcolor = primary and Blitbuffer.COLOR_WHITE
+            or (self.enabled == false and Blitbuffer.COLOR_DARK_GRAY or Blitbuffer.COLOR_BLACK)
+        if self.label_widget.update then self.label_widget:update() end
+    end
+end
+
 function Button:enable()
     if not self.enabled then
         if self.text then
@@ -336,6 +352,7 @@ function Button:enable()
             self.label_widget.dim = false
         end
         self.enabled = true
+        self:inkDress()
     end
 end
 
@@ -350,6 +367,7 @@ function Button:disable()
             self.label_widget.dim = true
         end
         self.enabled = false
+        self:inkDress()
     end
 end
 
