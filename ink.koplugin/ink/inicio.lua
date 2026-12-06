@@ -18,6 +18,10 @@ local logger = require("logger")
 
 local Datos = require("ink/datos_inicio")
 local Glass = require("ink/glass")
+do
+    local ok, DS = pcall(require, "datastorage")
+    if ok and DS and DS.getDataDir then Glass.cache_dir = DS:getDataDir() .. "/cache/ink_iconos" end
+end
 local Lienzo = require("ink/lienzo")
 
 local Screen = Device.screen
@@ -373,6 +377,15 @@ function Home:paintMoreButton(bb)
     self:hit(self.hits, 0, 0, self:px(100), self:px(66), function() self:setOverlay("menu") end)
 end
 
+-- El recolector de Lua deja crecer el montón al doble antes de limpiar, y los
+-- búferes de imagen viven fuera de él: tras armar una pantalla se limpia a mano
+-- para que la memoria no se acumule mientras el Kindle está quieto en el inicio.
+function Home:reclaim()
+    pcall(collectgarbage, "setpause", 110)
+    collectgarbage()
+    collectgarbage()
+end
+
 function Home:compose()
     if self.base then self.base:free() end
     local wall, blurred = self:loadWall()
@@ -417,6 +430,8 @@ end
 
 function Home:drawClock(bb)
     if self.editing then return end
+    self.beats = (self.beats or 0) + 1
+    if self.beats % 5 == 0 then collectgarbage() end
     local t = self:theme()
     bb:blitFrom(self.clock_back, self.clock_x, self.clock_y + self:px(self.clock_dy or 0), 0, 0, self.clock_back:getWidth(), self.clock_back:getHeight())
     local pct, wifi = status()
@@ -497,7 +512,15 @@ end
 ---------------------------------------------------------------- Menú y aviso
 
 -- Vidrio de una ventana: desenfoca solo la zona que tapa, no toda la pantalla.
+-- Hojas y menús sobre el inicio. Con "Transparencia reducida" (lo normal) es un
+-- relleno liso con borde: no desenfoca nada y casi no gasta memoria. Con Liquid
+-- Glass se desenfoca lo que hay detrás, que en el Kindle tarda y usa más memoria.
 function Home:glassOverContent(bb, x, y, w, h, r, alpha)
+    if not G_reader_settings:isTrue("ink_liquid_glass") then
+        C.rrect(bb, x, y, w, h, r, { fill = self.dark and 0x2E or 0xEF,
+            line = self.dark and 0x66 or 0xB8, bw = max(2, floor(self:px(1.5))) })
+        return
+    end
     local part = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
     part:blitFrom(self.base, 0, 0, x, y, w, h)
     local blurred_part = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
@@ -613,12 +636,14 @@ end
 function Home:setOverlay(name)
     self.overlay = name
     self:composeOverlay()
+    self:reclaim()
     UIManager:setDirty(self, "ui")
 end
 
 function Home:rebuild(refresh)
     self:clearPages()
     local ok, err = pcall(self.compose, self)
+    self:reclaim()
     if not ok then
         logger.warn("ink inicio:", err)
         require("ink/sin_biblioteca").allow = true  -- sin inicio, la biblioteca

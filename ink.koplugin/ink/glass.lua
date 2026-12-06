@@ -148,35 +148,87 @@ end
 -- Igual que stamp, pero la cobertura del dibujo se calcula una sola vez por
 -- `key` y tamaño: pintar un icono SVG dos veces y recorrerlo píxel a píxel en
 -- cada pantalla era lo que hacía lenta la biblioteca de apps.
+-- La cobertura se guarda compacta (5 bytes por píxel, fuera del montón de Lua) y,
+-- si M.cache_dir está puesto, también en disco: así el Kindle solo la calcula la
+-- primera vez que se abre la biblioteca, no cada vez que se enciende.
+local ffi = require("ffi")
 local covers, count = {}, 0
+M.cache_dir = nil
+
+local function disk_path(id)
+    if not M.cache_dir then return nil end
+    return M.cache_dir .. "/" .. id:gsub("[^%w_%-]", "_") .. ".bin"
+end
+
+local function load_disk(id)
+    local path = disk_path(id)
+    local f = path and io.open(path, "rb")
+    if not f then return nil end
+    local data = f:read("*a")
+    f:close()
+    if #data < 4 then return nil end
+    local n = ffi.cast("const uint32_t*", data)[0]
+    if #data ~= 4 + n * 5 then return nil end
+    local list = { n = n, xs = ffi.new("uint16_t[?]", n), ys = ffi.new("uint16_t[?]", n), cv = ffi.new("uint8_t[?]", n) }
+    ffi.copy(list.xs, ffi.cast("const char*", data) + 4, n * 2)
+    ffi.copy(list.ys, ffi.cast("const char*", data) + 4 + n * 2, n * 2)
+    ffi.copy(list.cv, ffi.cast("const char*", data) + 4 + n * 4, n)
+    return list
+end
+
+local function save_disk(id, list)
+    local path = disk_path(id)
+    if not path then return end
+    pcall(function()
+        pcall(function() require("libs/libkoreader-lfs").mkdir(M.cache_dir) end)
+        local f = io.open(path, "wb")
+        if not f then return end
+        f:write(ffi.string(ffi.new("uint32_t[1]", list.n), 4))
+        f:write(ffi.string(list.xs, list.n * 2))
+        f:write(ffi.string(list.ys, list.n * 2))
+        f:write(ffi.string(list.cv, list.n))
+        f:close()
+    end)
+end
+
 function M.stampCached(bb, BlitBuffer, x0, y0, w, h, gray, key, draw)
     local id = key .. "|" .. w .. "x" .. h
     local list = covers[id]
     if not list then
-        list = {}
-        local tmp = BlitBuffer.new(w, h, BlitBuffer.TYPE_BB8)
-        tmp:fill(BlitBuffer.Color8(0xFF))
-        draw(tmp)
-        local dark = BlitBuffer.new(w, h, BlitBuffer.TYPE_BB8)
-        dark:fill(BlitBuffer.Color8(0x00))
-        draw(dark)
-        for j = 0, h - 1 do
-            for i = 0, w - 1 do
-                local cov = clamp(1 - (get(tmp, i, j) - get(dark, i, j)) / 255, 0, 1)
-                if cov > 0 then list[#list + 1] = { i, j, cov } end
+        list = load_disk(id)
+        if not list then
+            local tmp = BlitBuffer.new(w, h, BlitBuffer.TYPE_BB8)
+            tmp:fill(BlitBuffer.Color8(0xFF))
+            draw(tmp)
+            local dark = BlitBuffer.new(w, h, BlitBuffer.TYPE_BB8)
+            dark:fill(BlitBuffer.Color8(0x00))
+            draw(dark)
+            local xs, ys, cv, n = {}, {}, {}, 0
+            for j = 0, h - 1 do
+                for i = 0, w - 1 do
+                    local cov = clamp(1 - (get(tmp, i, j) - get(dark, i, j)) / 255, 0, 1)
+                    if cov > 0 then
+                        n = n + 1
+                        xs[n], ys[n], cv[n] = i, j, floor(cov * 255 + 0.5)
+                    end
+                end
             end
+            if tmp.free then tmp:free() end
+            if dark.free then dark:free() end
+            list = { n = n, xs = ffi.new("uint16_t[?]", n), ys = ffi.new("uint16_t[?]", n), cv = ffi.new("uint8_t[?]", n) }
+            for k = 1, n do list.xs[k - 1], list.ys[k - 1], list.cv[k - 1] = xs[k], ys[k], cv[k] end
+            save_disk(id, list)
         end
-        if tmp.free then tmp:free() end
-        if dark.free then dark:free() end
         if count > 150 then covers, count = {}, 0 end
         covers[id], count = list, count + 1
     end
     local bw, bh = bb:getWidth(), bb:getHeight()
-    for _, c in ipairs(list) do
-        local x, y = x0 + c[1], y0 + c[2]
+    local xs, ys, cv = list.xs, list.ys, list.cv
+    for k = 0, list.n - 1 do
+        local x, y = x0 + xs[k], y0 + ys[k]
         if x >= 0 and y >= 0 and x < bw and y < bh then
             local base = get(bb, x, y)
-            bb:setPixel(x, y, BlitBuffer.Color8(floor(base + (gray - base) * c[3] + 0.5)))
+            bb:setPixel(x, y, BlitBuffer.Color8(floor(base + (gray - base) * cv[k] / 255 + 0.5)))
         end
     end
 end
