@@ -289,6 +289,7 @@ function Ink:init()
     self.ui.menu:registerToMainMenu(self)
     wifiAuto("ensure")
     replaceLibrary()
+    if not off() then pcall(function() require("ink/comics").attach(self.ui) end) end
     if self.ui.document then
         reader("prepare", self.ui)
         chapters("install", PLUGIN_DIR)

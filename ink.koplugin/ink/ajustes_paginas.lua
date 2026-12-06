@@ -1103,6 +1103,49 @@ local function wifi()
     return page
 end
 
+---------------------------------------------------------------- Cómics y manga
+
+local comics
+local function comicsChoice()
+    local C = require("ink/comics")
+    return choices("Abrir con", { { "meguru", "Meguru" }, { "koreader", "Lector de KOReader" } },
+        C.opensWith, function(v) C.setOpensWith(v) end,
+        "Vale para los archivos .cbz. Lo que viene de un servidor (Kavita, Suwayomi, Komga) siempre se abre con Meguru.")
+end
+
+function comics()
+    local page = { title = "Cómics y manga" }
+    function page.build(app)
+        local C = require("ink/comics")
+        local function switches(list)
+            local rows = {}
+            for _, s in ipairs(list) do
+                rows[#rows + 1] = { label = s.label, switch = s.get(), tap = function() s.flip() app:refresh() end }
+            end
+            return rows
+        end
+        local reading, servers = C.switches()
+        local blocks = {
+            { t = "intro", icon = "lectura", title = "Cómics y manga",
+                text = "Elige con qué lector abrir tus cómics y manga, y ajusta Meguru." },
+            { t = "card", rows = { { label = "Abrir con", value = C.label(C.opensWith()), nav = true,
+                tap = function() app:push(comicsChoice()) end } } },
+            { t = "note", text = "El lector elegido se usa al abrir un .cbz desde Libros, Archivos o Manga." },
+            { t = "header", text = "Lectura" },
+            { t = "card", rows = switches(reading) },
+            { t = "header", text = "Servidores" },
+            { t = "card", rows = {
+                { label = "Carpeta principal", value = C.markerDir():match("([^/]+)/*$") or C.markerDir(), nav = true,
+                    tap = function() C.chooseMarkerDir(function() app:refresh() end) end } } },
+            { t = "card", rows = switches(servers) },
+            { t = "note", text = "Siguiente en la serie, barra de estado y recordar ajustes por serie están en el menú del lector, con un libro abierto." },
+        }
+        return blocks
+    end
+    return page
+end
+
+
 ---------------------------------------------------------------- General
 
 local function versionPage(from)
@@ -1438,7 +1481,7 @@ local function root()
 
         -- Modo de vuelo: apaga el Wi-Fi y recuerda si hay que volver a encenderlo.
         local flight = get("sios_flight") and not wifiOn() or false
-        return {
+        local blocks = {
             { t = "card", rows = { profile, readings } },
             { t = "card", rows = {
                 { label = "Modo de vuelo", icon = "modo_de_vuelo", switch = flight, tap = function()
@@ -1465,16 +1508,25 @@ local function root()
                 nav("Aspecto", "aspecto", to(appearance)),
                 nav("Pantalla y brillo", "pantalla_y_brillo", to(display)),
                 menuRow(app, "Lectura", "document", { icon = "lectura" }),
+                nav("Cómics y manga", "lectura", to(comics)),
                 nav("Tocar", "tocar", to(touch)),
                 nav("Fondo de pantalla", "fondo_de_pantalla", to(wallpaper)),
                 nav("Apps", "apps", function() app:push(apps()) end),
             } },
         }
+        if not require("ink/comics").available() then
+            local rows = blocks[#blocks].rows
+            for i = #rows, 1, -1 do
+                if rows[i].label == "Cómics y manga" then table.remove(rows, i) end
+            end
+        end
+        return blocks
     end
     return page
 end
 
 P.root = root
+P.comics = function() return comics() end
 P.menuPage = menuPage
 
 return P

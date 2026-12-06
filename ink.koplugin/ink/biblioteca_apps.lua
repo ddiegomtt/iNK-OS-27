@@ -21,6 +21,11 @@ M.KNOWN = {
     autosuspend = { 4, "reloj" }, autowarmth = { 4, "engranaje" }, autodim = { 4, "engranaje" },
     autoturn = { 4, "reloj" }, batterystat = { 4, "barras" }, systemstat = { 4, "barras" },
     timesync = { 4, "sincronizar" },
+    -- Complementos de terceros y los que faltaban.
+    meguru = { 1, "comic" }, rakuyomi = { 1, "comic" }, readingnow = { 1, "libro" },
+    perceptionexpander = { 1, "ojo" }, kindlemtp = { 3, "usb" }, httpinspector = { 3, "terminal" },
+    hello = { 3, "pieza" }, customisablesleepscreen = { 4, "luna" }, coverimage = { 4, "imagen" },
+    keepalive = { 4, "reloj" }, externalkeyboard = { 4, "teclado" }, docsettingtweak = { 4, "engranaje" },
 }
 
 local function textOf(item)
@@ -65,6 +70,18 @@ function M.collect(plugins, host)
     end
     table.sort(apps, function(a, b) return a.title:lower() < b.title:lower() end)
     return apps
+end
+
+-- Meguru no trae pantalla propia: sus opciones viven en Ajustes > Cómics y manga.
+function M.addOwn(apps, plugin_dir)
+    local ok, comics = pcall(require, "ink/comics")
+    if not (ok and comics.available()) then return end
+    for _, app in ipairs(apps) do
+        if app.plugin == "meguru" then return end
+    end
+    apps[#apps + 1] = { title = "Meguru", plugin = "meguru", category = 1, icon = "comic",
+        item = { callback = function() require("ink/ajustes").show(plugin_dir, "comics") end } }
+    table.sort(apps, function(a, b) return a.title:lower() < b.title:lower() end)
 end
 
 function M.folders(apps)
@@ -117,6 +134,7 @@ function Home:loadApps()
         local host = require("apps/filemanager/filemanager").instance
         if not host then return end
         apps = M.collect((require("pluginloader"):loadPlugins()), host)
+        M.addOwn(apps, self.plugin_dir)
     end)
     if not ok then logger.warn("iNK apps:", err) end
     return apps

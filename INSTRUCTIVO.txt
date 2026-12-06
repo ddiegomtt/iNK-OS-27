@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.4.0) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.5.0) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -133,6 +133,28 @@ Excepciones, a propósito:
 - Mientras seleccionas varios archivos.
 - Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
   biblioteca para que no quedes atrapado.
+
+
+NOVEDADES DE LA 1.5.0
+---------------------
+Cómics y manga (necesita el plugin Meguru instalado):
+  - Ajustes > Cómics y manga > "Abrir con": elige si los archivos .cbz se
+    abren con Meguru o con el lector normal de KOReader. Lo que viene de un
+    servidor (Kavita, Suwayomi, Komga) siempre se abre con Meguru.
+  - En la misma página están las opciones de Meguru (refrescar cada página,
+    deslizar en el borde, excluir de estadísticas, ComicInfo, carpeta
+    principal y qué servidores informan avance o guardan portadas).
+  - Meguru ahora aparece también como app en la biblioteca de apps.
+  - Su entrada en el menú Herramientas de la biblioteca ya no está: todo
+    quedó en Ajustes. Dentro de un libro, su menú sigue igual.
+  - No hay interruptor de "Liquid Glass" para Meguru: las ventanas de Meguru
+    ya usan el estilo de iNK automáticamente.
+Apps de la biblioteca:
+  - Los plugins que faltaban (Rakuyomi, Reading Now, Kindle MTP, etc.) ahora
+    tienen su propio icono.
+Para actualizar: copia la carpeta ink.koplugin como siempre, o usa
+Ajustes > General > Buscar actualización de iNK OS 27 cuando se publique
+la versión v1.5.0 en GitHub.
 
 
 NOVEDADES DE LA 1.4.0

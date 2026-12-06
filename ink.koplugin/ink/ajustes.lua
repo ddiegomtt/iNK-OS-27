@@ -562,11 +562,12 @@ end
 
 ---------------------------------------------------------------- Entrada
 
-function M.show(plugin_dir)
+function M.show(plugin_dir, which)
     if M.current then return true end
     local ok, res = pcall(function()
         local Paginas = require("ink/ajustes_paginas")
-        return App:new{ plugin_dir = plugin_dir, first_page = Paginas.root() }
+        local first = which == "comics" and Paginas.comics and Paginas.comics() or Paginas.root()
+        return App:new{ plugin_dir = plugin_dir, first_page = first }
     end)
     if not ok then
         logger.err("ink ajustes:", res)
