@@ -960,12 +960,6 @@ local function appearance()
                 app:paintRows(bb, { pending("Automático", { switch = false }) }, y + 229)
             end },
             { t = "note", text = "Por ahora Claro y Obscuro cambian el inicio de iNK y sus fondos." },
-            { t = "card", rows = { { label = "Liquid Glass", switch = get("ink_liquid_glass") and true or false,
-                tap = function()
-                    save("ink_liquid_glass", not get("ink_liquid_glass"))
-                    app:refresh()
-                end } } },
-            { t = "note", text = "Activado: las hojas y menús del inicio desenfocan lo que tienen detrás, con transparencia moderada. Desactivado: Transparencia reducida, un fondo liso sin desenfoque. Liquid Glass usa más memoria y puede hacer más lento el sistema." },
             { t = "card", rows = {
                 pending("Tamaño del texto", { nav = true }),
                 pending("Negritas", { switch = false }),

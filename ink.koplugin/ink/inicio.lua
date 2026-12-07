@@ -196,21 +196,30 @@ function Home:hit(list, x, y, w, h, fn)
     list[#list + 1] = { x = x, y = y, w = w, h = h, fn = fn }
 end
 
-function Home:card(bb, x, y, w, h)
-    local t = self:theme()
-    C.rrect(bb, x, y, w, h, self:px(28), { fill = t.card, alpha = t.card_a, src = self.blurred })
+-- Vidrio sin transparencia: relleno opaco con degradado y borde finísimo (blanco
+-- arriba, negro a los lados). Ver Lienzo.panel.
+function Home:panel(bb, x, y, w, h, r, card)
+    local dark = self.dark
+    local o
+    if dark then
+        o = { top = card and 0x24 or 0x36, bot = card and 0x18 or 0x22, hi = 0xE0, side = 0x00, low = 0x50 }
+    else
+        o = { top = card and 0xFF or 0xFA, bot = card and 0xF2 or 0xEA, hi = 0xFF, side = 0x26, low = 0x9A }
+    end
+    o.bw = max(2, floor(self:px(0.8)))
+    C.panel(bb, x, y, w, h, r, o)
 end
 
--- Rectángulo redondeado liso.
+function Home:card(bb, x, y, w, h)
+    Home.panel(self, bb, x, y, w, h, self:px(28), true)
+end
+
 function Home:fill(bb, x, y, w, h, r, gray)
     C.rrect(bb, x, y, w, h, r, { fill = gray })
 end
 
-function Home:glass(bb, x, y, w, h, r, alpha, noshadow)
-    local t = self:theme()
-    if not noshadow then C.shadow(bb, x, y, w, h, r, self:px(22), self:px(7), 0.13) end
-    C.rrect(bb, x, y, w, h, r, { fill = t.glass, alpha = alpha or t.glass_a, src = self.blurred,
-        line = t.edge, bw = max(1, self:px(1)), hi = t.hi, hh = self:px(2) })
+function Home:glass(bb, x, y, w, h, r)
+    Home.panel(self, bb, x, y, w, h, r)
 end
 
 ---------------------------------------------------------------- Fondo y base
@@ -222,8 +231,8 @@ local walls = {}
 function Home:loadWall()
     local t = self:theme()
     local key = self.wall .. (self.dark and "_obscuro" or "_claro") .. self.W .. "x" .. self.H
-    if walls.key == key then return walls.wall, walls.blurred end
-    if walls.wall then walls.wall:free() walls.blurred:free() end
+    if walls.key == key then return walls.wall end
+    if walls.wall then walls.wall:free() end
     local function load(suffix)
         local bb = Blitbuffer.new(self.W, self.H, Blitbuffer.TYPE_BB8)
         bb:fill(Color8(t.page))
@@ -235,9 +244,8 @@ function Home:loadWall()
         return bb, ok
     end
     local wall, ok1 = load("")
-    local blurred, ok2 = load("_desenfocado")
-    walls = { key = (ok1 and ok2) and key or nil, wall = wall, blurred = blurred }
-    return wall, blurred
+    walls = { key = ok1 and key or nil, wall = wall }
+    return wall
 end
 
 function Home:paintBook(bb)
@@ -388,10 +396,7 @@ end
 
 function Home:compose()
     if self.base then self.base:free() end
-    for _, b in pairs(self.blur_cache or {}) do b:free() end
-    self.blur_cache = nil
-    local wall, blurred = self:loadWall()
-    self.blurred = blurred
+    local wall = self:loadWall()
     self.base = Blitbuffer.new(self.W, self.H, Blitbuffer.TYPE_BB8)
     self.base:blitFrom(wall, 0, 0, 0, 0, self.W, self.H)
     self.hits = {}
@@ -551,38 +556,9 @@ end
 ---------------------------------------------------------------- Menú y aviso
 
 -- Vidrio de una ventana: desenfoca solo la zona que tapa, no toda la pantalla.
--- Hojas y menús sobre el inicio. Con "Transparencia reducida" (lo normal) es un
--- relleno liso con borde: no desenfoca nada y casi no gasta memoria. Con Liquid
--- Glass se desenfoca lo que hay detrás, que en el Kindle tarda y usa más memoria.
-function Home:glassOverContent(bb, x, y, w, h, r, alpha)
-    if not G_reader_settings:isTrue("ink_liquid_glass") then
-        C.rrect(bb, x, y, w, h, r, { fill = self.dark and 0x2E or 0xEF,
-            line = self.dark and 0x66 or 0xB8, bw = max(2, floor(self:px(1.5))) })
-        return
-    end
-    -- Se calcula una sola vez por pantalla armada (compose lo descarta al cambiar
-    -- fondo, widgets o página): el desenfoque ya mezclado con el tinte del cristal.
-    -- Después se copia entero (en C); solo el borde redondeado se dibuja a mano.
-    local t = self:theme()
-    -- Más transparente que el relleno liso, para que de verdad se vea el fondo
-    -- desenfocado a través de la hoja.
-    local a = math.min(0.6, (alpha or t.glass_a or 0.85) * 0.65)
-    self.blur_cache = self.blur_cache or {}
-    local key = x .. "," .. y .. "," .. w .. "," .. h .. "," .. a .. (self.dark and "o" or "c")
-    local soft = self.blur_cache[key]
-    if not soft then
-        local part = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
-        part:blitFrom(self.base, 0, 0, x, y, w, h)
-        soft = Blitbuffer.new(w, h, Blitbuffer.TYPE_BB8)
-        Glass.backdrop(soft, part, w, h, Color8, 1 - a, t.glass * a)
-        part:free()
-        self.blur_cache[key] = soft
-    end
-    local bw = max(2, floor(self:px(1.5)))
-    C.rrect(bb, x, y, w, h, r, { fill = t.glass, line = t.edge, bw = bw })
-    local b = bw + 1
-    bb:blitFrom(soft, x + r, y + b, r, b, w - 2 * r, h - 2 * b)
-    bb:blitFrom(soft, x + b, y + r, b, r, w - 2 * b, h - 2 * r)
+-- Hojas y menús sobre el inicio: el mismo vidrio opaco de borde finísimo.
+function Home:glassOverContent(bb, x, y, w, h, r)
+    Home.panel(self, bb, x, y, w, h, r)
 end
 
 function Home:menuRows()
@@ -839,12 +815,12 @@ end
 function Home:onCloseWidget()
     self.closed = true
     UIManager:unschedule(self._tick)
-    -- El fondo desenfocado y la portada quedan en memoria para la próxima vez.
+    -- El fondo y la portada quedan en memoria para la próxima vez.
     self:clearPages()
     for _, name in ipairs({ "base", "over", "clock_back" }) do
         if self[name] then self[name]:free() self[name] = nil end
     end
-    self.blurred, self.cover = nil, nil
+    self.cover = nil
     if M.current == self then M.current = nil end
 end
 

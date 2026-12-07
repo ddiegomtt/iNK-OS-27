@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.5.9) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.6.0) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -134,6 +134,19 @@ Excepciones, a propósito:
 - Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
   biblioteca para que no quedes atrapado.
 
+
+NOVEDADES DE LA 1.6.0
+---------------------
+Se quita Liquid Glass y todo el vidrio pasa a ser "vidrio sin transparencia":
+  - Relleno opaco con un degradado suave y un borde finísimo: blanco arriba y
+    negro a los lados (gris abajo), como en iOS 27 pero en grises.
+  - Ya no se desenfoca nada ni se lee lo que hay detrás: mucho más rápido y con
+    menos memoria. Se eliminó el interruptor Liquid Glass de Ajustes > Aspecto y
+    las versiones desenfocadas de los fondos (la instalación pesa menos).
+  - Se aplica a las tarjetas de widgets, el dock, las hojas del inicio (Agregar
+    widget, Personalizar, Editar páginas...), los botones de Ajustes y el centro
+    de control.
+  - Los widgets se mantienen todos; ahora se dibujan con el vidrio liviano.
 
 NOVEDADES DE LA 1.5.9
 ---------------------

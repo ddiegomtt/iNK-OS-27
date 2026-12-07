@@ -303,6 +303,68 @@ function M.new(BB)
         end
     end
 
+
+    -- Vidrio sin transparencia (iOS 27 en grises): relleno opaco con un degradado
+    -- suave de arriba a abajo y un borde finísimo: blanco arriba, negro a los
+    -- lados y gris abajo, mezclados en las esquinas. No lee lo que hay debajo,
+    -- así que cuesta casi nada y no depende del fondo.
+    --   o.top / o.bot: gris del relleno arriba y abajo
+    --   o.hi / o.side / o.low: gris del borde arriba, a los lados y abajo
+    --   o.bw: grosor del borde en píxeles (2 por defecto)
+    function C.panel(bb, x, y, w, h, r, o)
+        o = o or {}
+        r = max(0, min(floor(r), floor(min(w, h) / 2)))
+        local bw = o.bw or 2
+        local top, bot = o.top or 0xF8, o.bot or 0xE6
+        local hi, side, low = o.hi or 0xFF, o.side or 0x22, o.low or 0x8C
+        local function inset(j)
+            local dy
+            if j < r then dy = r - j - 0.5
+            elseif j >= h - r then dy = j - (h - r) + 0.5
+            else return 0 end
+            return ceil(r - sqrt(max(0, r * r - dy * dy)))
+        end
+        -- Relleno (el borde se pinta encima).
+        for j = 0, h - 1 do
+            local i0 = inset(j)
+            local v = floor(top + (bot - top) * j / max(1, h - 1) + 0.5)
+            bb:paintRect(x + i0, y + j, w - 2 * i0, 1, Color8(v))
+        end
+        -- Borde: tramos rectos.
+        local straight = w - 2 * r
+        if straight > 0 then
+            bb:paintRect(x + r, y, straight, bw, Color8(hi))
+            bb:paintRect(x + r, y + h - bw, straight, bw, Color8(low))
+        end
+        if h - 2 * r > 0 then
+            bb:paintRect(x, y + r, bw, h - 2 * r, Color8(side))
+            bb:paintRect(x + w - bw, y + r, bw, h - 2 * r, Color8(side))
+        end
+        -- Borde: esquinas, con el color según hacia dónde mira el borde.
+        for _, c in ipairs({ { 0, 0, -1 }, { w - r, 0, -1 }, { 0, h - r, 1 }, { w - r, h - r, 1 } }) do
+            local cx = c[1] + (c[1] == 0 and r or 0)
+            local cy = c[2] + (c[3] < 0 and r or 0)
+            for j = 0, r - 1 do
+                for i = 0, r - 1 do
+                    local px, py = c[1] + i, c[2] + j
+                    local dx, dy = px + 0.5 - cx, py + 0.5 - cy
+                    local d = sqrt(dx * dx + dy * dy)
+                    if d > r - bw - 0.5 and d < r + 0.5 then
+                        local ny = abs(dy / d)
+                        local edge = c[3] < 0 and (side + (hi - side) * ny) or (side + (low - side) * ny)
+                        local outer = clamp01(r - d + 0.5)
+                        local inner = clamp01(d - (r - bw) + 0.5)
+                        local cov = min(outer, inner)
+                        if cov > 0 then
+                            local under = get(bb, x + px, y + py)
+                            bb:setPixel(x + px, y + py, Color8(floor(under + (edge - under) * cov + 0.5)))
+                        end
+                    end
+                end
+            end
+        end
+    end
+
     return C
 end
 

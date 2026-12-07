@@ -192,13 +192,14 @@ function M.install(c, expect)
     -- Módulos: vidrio ahumado, legible sobre una página blanca o sobre algo
     -- oscuro, con un destello suave en dos esquinas. Botones (`plain`): un
     -- relleno más claro, sin borde.
+    local Lienzo = require("ink/lienzo").new(BlitBuffer)
     local function glass(bb, r, radius, alpha, plain)
+        local bw = max(2, unit())
         if plain then
-            Glass.piece(bb, r.x, r.y, r.w, r.h, radius, Color8,
-                { alpha = alpha or 0.2, u = unit(), spec = 0, ring = 0, dark = 0 })
+            -- botones sobre un módulo: más claros, con el mismo borde finísimo
+            Lienzo.panel(bb, r.x, r.y, r.w, r.h, radius, { top = 0xFF, bot = 0xF0, hi = 0xFF, side = 0x55, low = 0xAA, bw = bw })
         else
-            Glass.piece(bb, r.x, r.y, r.w, r.h, radius, Color8,
-                { tint = 0x44, alpha = alpha or 0.66, u = unit(), spec = 0.3, ring = 0, dark = 0 })
+            Lienzo.panel(bb, r.x, r.y, r.w, r.h, radius, { top = 0xF8, bot = 0xE6, hi = 0xFF, side = 0x22, low = 0x8C, bw = bw })
         end
     end
 
@@ -390,14 +391,14 @@ function M.install(c, expect)
         end)
     end
 
-    -- Capa fija: fondo desenfocado y todo el vidrio que no cambia. Se calcula
+    -- Capa fija: fondo y todo el vidrio que no cambia. Se calcula
     -- una vez, así arrastrar un deslizador no la rehace.
     -- Sin Liquid Glass (lo normal) la capa de vidrio es siempre la misma para un
     -- mismo diseño: se arma una vez y cada apertura solo la copia.
     local flat = {}
     function Center:buildBase()
         local w, h, L = self.dimen.w, self.dimen.h, self.L
-        local liquid = G_reader_settings:isTrue("ink_liquid_glass") and Screen.bb
+        local liquid = false
         local key
         if not liquid then
             local parts = { w, h }
@@ -409,12 +410,7 @@ function M.install(c, expect)
             if flat.key == key and flat.bb then return flat.bb:copy() end
         end
         local base = BlitBuffer.new(w, h, BlitBuffer.TYPE_BB8)
-        if liquid then
-            -- Desenfoque suave y poco atenuado: se reconoce lo que hay detrás.
-            Glass.backdrop(base, Screen.bb, w, h, Color8, 0.45, 20)
-        else
-            base:fill(Color8(0x88))
-        end
+        base:fill(Color8(0xC8))
         for _, name in ipairs({ "add", "power" }) do glass(base, L[name], L[name].w / 2) end
         glass(base, L.platter, L.radius)
         glass(base, L.book, L.radius)
