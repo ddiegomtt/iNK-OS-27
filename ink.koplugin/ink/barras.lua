@@ -33,7 +33,12 @@ function M.install(c, expect)
                 from_top = from_top + 1
                 local ok, res = pcall(original, self, ...)
                 from_top = from_top - 1
-                if not ok then error(res, 0) end
+                if not ok then
+                    -- Un complemento de terceros (p. ej. el lector de manga) falló en el
+                    -- gesto: se anota y se sigue, en vez de cerrar KOReader.
+                    require("ink/guard").record("barras." .. name, res)
+                    return true
+                end
                 return res
             end
         end

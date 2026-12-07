@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.6.4) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.6.5) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -131,6 +131,12 @@ Excepciones, a propósito:
 - Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
   biblioteca para que no quedes atrapado.
 
+
+NOVEDADES DE LA 1.6.5
+---------------------
+Si un complemento de terceros falla al tocar o deslizar mientras lees (por
+ejemplo el lector de manga al llegar a la primera página), iNK anota el error
+(ink_errores.log) y sigue, en vez de cerrar KOReader.
 
 NOVEDADES DE LA 1.6.4
 ---------------------
