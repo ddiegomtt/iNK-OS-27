@@ -191,8 +191,20 @@ function M.install(c, expect)
             -- Ventana como la alerta del lienzo: esquinas grandes, borde negro y
             -- el selector de ámbito sobre el campo.
             local frame = self.dialog_frame
-            frame.radius, frame.bordersize = pt(38), math.max(2, px(2))
-            frame.color, frame.background = BB.COLOR_BLACK, BB.COLOR_WHITE
+            frame.radius, frame.bordersize = pt(38), math.max(1, px(1))
+            frame.color, frame.background = BB.COLOR_WHITE, BB.COLOR_WHITE
+            -- Borde finísimo: blanco arriba y abajo, negro a izquierda y derecha.
+            if not frame._ink_sides then
+                frame._ink_sides = true
+                local paint = frame.paintTo
+                frame.paintTo = function(f, bb, x, y)
+                    paint(f, bb, x, y)
+                    local size, bw = f:getSize(), math.max(1, px(1))
+                    local r = f.radius or 0
+                    bb:paintRect(x, y + r, bw, size.h - 2 * r, BB.COLOR_BLACK)
+                    bb:paintRect(x + size.w - bw, y + r, bw, size.h - 2 * r, BB.COLOR_BLACK)
+                end
+            end
             if self.scopes and self.vgroup then
                 if not self._ink_seg then
                     self._ink_seg = Segmented:new{ options = self.scopes, selected = self.scope or 1,

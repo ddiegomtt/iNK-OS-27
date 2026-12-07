@@ -61,7 +61,9 @@ end
 local function card(d, bb, x, y, w, h)
     local p = d.p
     p:shade(bb, p:x(x), p:px(y), p:px(w), p:px(h), p:px(34), 24, 10, 0.14)
-    p:box(bb, x, y, w, h, 34, 0xF4, 0xBD)
+    -- Borde finísimo: blanco arriba y abajo, negro a izquierda y derecha.
+    C.panel(bb, p:x(x), p:px(y), p:px(w), p:px(h), p:px(34),
+        { top = 0xF4, bot = 0xF4, hi = 0xFF, low = 0xFF, side = 0x11, bw = max(1, p:px(1)) })
     d.card = { x = p:x(x), y = p:px(y), w = p:px(w), h = p:px(h) }
 end
 
