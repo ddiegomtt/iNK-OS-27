@@ -140,7 +140,7 @@ inicio). En oscuro: fondo negro, módulos grises, iconos blancos y lo activo
 lo activo en negro. Antes era siempre claro. Solo cambian los colores.
 Ventanas y alertas: borde finísimo, blanco arriba y abajo y negro a izquierda y
 derecha, con un pequeño degradado entre ambos en las esquinas (antes era gris o
-negro por todos lados).
+negro por todos lados). Incluye los menús y hojas del inicio.
 
 NOVEDADES DE LA 1.6.6
 ---------------------

@@ -372,7 +372,7 @@ function Home:paintConfirmPage(bb)
     C.dim(bb, 0.62)
     local t = self:theme()
     local x, y, w, h = self:x(36), self:px(300), self:px(560), self:px(238)
-    self:glass(bb, x, y, w, h, self:px(44), 0.95)
+    self:glassOverContent(bb, x, y, w, h, self:px(44), 0.95)
     self.menu_box = { x = 0, y = 0, w = self.W, h = self.H }
     local count = #((Widgets.pages()[self.pending_page or 0]) or {})
     self:text(bb, "¿Quitar esta página?", x + self:px(36), y + self:px(52), 24, { weight = "Bold" })

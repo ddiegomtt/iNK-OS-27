@@ -198,7 +198,7 @@ end
 
 -- Vidrio sin transparencia: relleno opaco con degradado y borde finísimo (blanco
 -- arriba, negro a los lados). Ver Lienzo.panel.
-function Home:panel(bb, x, y, w, h, r, card)
+function Home:panel(bb, x, y, w, h, r, card, win)
     local dark = self.dark
     local o
     if dark then
@@ -207,6 +207,12 @@ function Home:panel(bb, x, y, w, h, r, card)
         o = { top = card and 0xFF or 0xFA, bot = card and 0xF2 or 0xEA, hi = 0xFF, side = 0x26, low = 0x9A }
     end
     o.bw = max(2, floor(self:px(0.8)))
+    if win then
+        -- Ventanas: borde finísimo, blanco arriba y abajo y negro a los lados,
+        -- con degradado en las esquinas.
+        o.hi, o.low, o.side = dark and 0xE0 or 0xFF, dark and 0xE0 or 0xFF, dark and 0x00 or 0x11
+        o.bw = max(1, floor(self:px(0.6)))
+    end
     C.panel(bb, x, y, w, h, r, o)
 end
 
@@ -556,7 +562,7 @@ end
 -- Vidrio de una ventana: desenfoca solo la zona que tapa, no toda la pantalla.
 -- Hojas y menús sobre el inicio: el mismo vidrio opaco de borde finísimo.
 function Home:glassOverContent(bb, x, y, w, h, r)
-    Home.panel(self, bb, x, y, w, h, r)
+    Home.panel(self, bb, x, y, w, h, r, nil, true)
 end
 
 function Home:menuRows()
