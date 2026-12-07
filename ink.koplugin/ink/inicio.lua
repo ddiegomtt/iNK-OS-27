@@ -400,9 +400,7 @@ function Home:compose()
     self.base = Blitbuffer.new(self.W, self.H, Blitbuffer.TYPE_BB8)
     self.base:blitFrom(wall, 0, 0, 0, 0, self.W, self.H)
     self.hits = {}
-    if (self.page or 0) > require("ink/inicio_widgets").count() then
-        self:paintLibrary(self.base)
-    elseif (self.page or 0) > 0 then
+    if (self.page or 0) > 0 then
         self:paintWidgets(self.base)
         self:paintDock(self.base, true)
     else
@@ -647,7 +645,7 @@ function Home:composeOverlay()
     local over = Blitbuffer.new(self.W, self.H, Blitbuffer.TYPE_BB8)
     over:blitFrom(self.base, 0, 0, 0, 0, self.W, self.H)
     local painters = { menu = self.paintMenu, personalize = self.paintPersonalize, gallery = self.paintGallery,
-        folder = self.paintFolder, editmenu = self.paintEditMenu, pages = self.paintPages,
+        editmenu = self.paintEditMenu, pages = self.paintPages,
         confirmpage = self.paintConfirmPage, wallpaper = self.paintWallpaper }
     local ok, err = pcall(painters[self.overlay], self, over)
     if ok then
@@ -676,7 +674,7 @@ function Home:preheat()
     local keep = require("ink/movimiento").on
     pcall(function() require("ink/movimiento").on = false end)
     local start = self.page or 0
-    for n = 0, require("ink/inicio_widgets").count() + 1 do pcall(self.setPage, self, n) end
+    for n = 0, require("ink/inicio_widgets").count() do pcall(self.setPage, self, n) end
     pcall(self.setPage, self, start)
     pcall(function() require("ink/movimiento").on = keep end)
     pcall(function() require("ink/control").prewarm(self.ui) end)
@@ -743,7 +741,7 @@ function Home:onTapHome(_, ges)
 end
 
 function Home:onHoldHome()
-    if self.overlay or (self.page or 0) > require("ink/inicio_widgets").count() then return true end
+    if self.overlay then return true end
     -- Como en iOS: mantener presionado edita las páginas de widgets.
     if (self.page or 0) == 0 then self.page = 1 end
     self:setEditing(true)
@@ -780,8 +778,6 @@ function Home:onSwipeHome(_, ges)
     end
     if self.overlay == "gallery" and (dir == "west" or dir == "east") then
         self:turnGallery(dir == "west" and 1 or -1)
-    elseif self.overlay == "folder" and (dir == "west" or dir == "east") then
-        self:turnFolder(dir == "west" and 1 or -1)
     elseif self.overlay == "pages" or self.overlay == "wallpaper" or self.overlay == "confirmpage" then
         return true
     elseif self.overlay then self:setOverlay(nil)
@@ -790,10 +786,7 @@ function Home:onSwipeHome(_, ges)
     elseif dir == "north" then
         -- Como en iOS: desde el borde de abajo se vuelve a la primera página.
         -- Nunca cierra el inicio (dejaba a la vista la biblioteca de KOReader).
-        if ges.pos.y > self.H - floor(self.H / 8) then self:setPage(0)
-        elseif (self.page or 0) > require("ink/inicio_widgets").count() then self:scrollLibrary(1) end
-    elseif dir == "south" and (self.page or 0) > require("ink/inicio_widgets").count() then
-        self:scrollLibrary(-1)
+        if ges.pos.y > self.H - floor(self.H / 8) then self:setPage(0) end
     end
     return true
 end
@@ -836,7 +829,6 @@ end
 
 require("ink/inicio_widgets")(Home)
 require("ink/inicio_editar")(Home)
-require("ink/biblioteca_apps")(Home)
 
 M.ACTIONS = {
     history = function(fm) send(fm, "ShowHist") end,
@@ -946,7 +938,7 @@ end
 -- Registro de diagnóstico: mide las partes que más pueden tardar.
 pcall(function()
     local R = require("ink/registro")
-    for _, name in ipairs({ "compose", "rebuild", "setPage", "paintLibrary", "paintFolder", "loadApps", "openApp",
+    for _, name in ipairs({ "compose", "rebuild", "setPage",
             "setOverlay", "drawClock", "composeOverlay", "glassOverContent", "applyChanges", "preheat" }) do
         R.wrap(Home, name, "inicio." .. name)
     end

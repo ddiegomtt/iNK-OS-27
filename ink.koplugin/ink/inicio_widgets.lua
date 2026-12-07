@@ -268,7 +268,7 @@ function Home:paintWidgets(bb)
         self:paintEditPills(bb)
     end
     -- Puntos de página.
-    local dots = M.count() + 2  -- el inicio, los widgets y la biblioteca de apps
+    local dots = M.count() + 1  -- el inicio y los widgets
     local width = 17 * dots + 13
     p:box(bb, 316 - width / 2, 690, width, 28, 14, 0xF2)
     for i = 1, dots do
@@ -281,12 +281,12 @@ end
 -- página tarda; mostrar una guardada es casi instantáneo).
 local function grab(self)
     return { base = self.base, hits = self.hits, clock_back = self.clock_back,
-        clock_x = self.clock_x, clock_y = self.clock_y, library = self.library, library_page = self.library_page }
+        clock_x = self.clock_x, clock_y = self.clock_y }
 end
 
 local function put(self, e)
     self.base, self.hits, self.clock_back = e.base, e.hits, e.clock_back
-    self.clock_x, self.clock_y, self.library, self.library_page = e.clock_x, e.clock_y, e.library, e.library_page
+    self.clock_x, self.clock_y = e.clock_x, e.clock_y
 end
 
 local function discard(e)
@@ -308,7 +308,7 @@ local function trim(self, around)
 end
 
 function Home:prefetch(n)
-    if self.closed or self.overlay or self.editing or self.saved[n] or n < 0 or n > M.count() + 1 then return end
+    if self.closed or self.overlay or self.editing or self.saved[n] or n < 0 or n > M.count() then return end
     local keep, page = grab(self), self.page
     self.base, self.clock_back, self.page = nil, nil, n
     local ok, err = pcall(self.compose, self)
@@ -318,12 +318,12 @@ function Home:prefetch(n)
 end
 
 function Home:setPage(n)
-    n = max(0, min(M.count() + 1, n))  -- la última es la biblioteca de apps
+    n = max(0, min(M.count(), n))
     local old = self.page or 0
     if n == old then return end
     local forward = n > old
     self.page = n
-    if n == 0 or n > M.count() then self.editing = false end
+    if n == 0 then self.editing = false end
     self.saved = self.saved or {}
     local moving = require("ink/movimiento").slide(forward and "left" or "right")
     -- Cada 6 cambios, un refresco completo limpia los restos de la pantalla.

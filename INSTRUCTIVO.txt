@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.6.1) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.6.2) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -61,10 +61,7 @@ USAR EL INICIO
 - Deslizar hacia la izquierda o la derecha: cambia de página.
 - Primera página: tu libro, tus datos de lectura y accesos.
 - Deslizar hacia arriba desde el borde de abajo: vuelve a la primera página.
-- Páginas siguientes: widgets.
-- Última página: biblioteca de apps (complementos que se pueden abrir),
-  ordenados en carpetas. Tocando "Biblioteca de apps", arriba, aparecen
-  todos en orden alfabético. No permite escribir para buscar.
+- Páginas siguientes: widgets (la última página es la de widgets).
 - Barra de abajo, en la primera página: Libros, Archivos, Manga y Ajustes.
 - Botón de los tres puntos (arriba a la izquierda): fondo de pantalla,
   "Modo obscuro" y "Personalizar".
@@ -134,6 +131,14 @@ Excepciones, a propósito:
 - Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
   biblioteca para que no quedes atrapado.
 
+
+NOVEDADES DE LA 1.6.2
+---------------------
+Se quita la biblioteca de apps (la última página del inicio con los
+complementos en carpetas). La biblioteca de libros se mantiene igual.
+  - El inicio queda con la primera página y las páginas de widgets.
+  - Menos código, menos memoria y un paso menos al deslizar.
+  - Los complementos se abren desde el menú de KOReader como siempre.
 
 NOVEDADES DE LA 1.6.1
 ---------------------
