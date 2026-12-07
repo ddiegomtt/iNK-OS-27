@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.6.0) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.6.1) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -134,6 +134,17 @@ Excepciones, a propósito:
 - Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
   biblioteca para que no quedes atrapado.
 
+
+NOVEDADES DE LA 1.6.1
+---------------------
+Se dejan solo los mejores widgets (6 de 9):
+  - Quedan: Meta de hoy, Racha, Seguir leyendo, Accesos, Leyendo ahora y
+    Estadísticas.
+  - Se quitan: Fecha (ya está en la barra y el reloj), Cita y Mi lectura
+    (el más pesado de dibujar).
+  - De fábrica ahora son 2 páginas: la 1 con los cuatro chicos y la 2 con
+    Leyendo ahora y Estadísticas. Puedes agregar más páginas en Editar páginas.
+  - Si tenías uno de los quitados, desaparece solo; el resto de tu diseño queda.
 
 NOVEDADES DE LA 1.6.0
 ---------------------

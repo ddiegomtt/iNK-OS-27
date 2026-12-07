@@ -15,15 +15,14 @@ local M = {}
 M.KEY = "ink_widgets"
 M.MAX = 6
 M.COUNT_KEY = "ink_widgets_count"
--- Cuántas páginas de widgets hay (entre 1 y 6). De fábrica, 3.
+-- Cuántas páginas de widgets hay (entre 1 y 6). De fábrica, 2.
 function M.count()
-    local n = tonumber(G_reader_settings:readSetting(M.COUNT_KEY)) or 3
+    local n = tonumber(G_reader_settings:readSetting(M.COUNT_KEY)) or 2
     return max(1, min(M.MAX, floor(n)))
 end
 M.DEFAULT = {
-    { "fecha", "meta", "racha", "seguir", "cita", "accesos" },
+    { "meta", "racha", "seguir", "accesos" },
     { "leyendo", "semana" },
-    { "milectura" },
 }
 -- Ancho y alto en puntos (sin el nombre).
 local SIZES = { s = { 173, 173 }, m = { 560, 181 }, l = { 560, 567 } }
@@ -139,14 +138,6 @@ local function quote()
 end
 
 M.catalog = {
-    fecha = { name = "Fecha", size = "s", note = "El día de hoy.",
-        draw = function(_, p, bb, r)
-            local now = os.date("*t")
-            cardBox(p, bb, r)
-            text(p, bb, DAYS[now.wday], r.x + 18, r.y + 28, 14, { weight = "Bold" })
-            text(p, bb, tostring(now.day), r.x + 18, r.y + 90, 80, {})
-            text(p, bb, MONTHS[now.month], r.x + 18, r.y + 148, 15, {})
-        end },
     meta = { name = "Meta de hoy", size = "s", note = "Sigue cuánto has leído hoy y cuánto te falta.", go = "activity",
         draw = function(home, p, bb, r)
             local goal = require("ink/inicio").goal()
@@ -172,17 +163,6 @@ M.catalog = {
             p:box(bb, r.x + 14, r.y + 128, r.w - 28, 34, 17, 0xFF, 0xBB)
             text(p, bb, percent(home.book) .. " %", r.x + r.w / 2, r.y + 145, 15,
                 { weight = "Bold", align = "center" })
-        end },
-    cita = { name = "Cita del día", size = "s", note = "Tus frases y subrayados.",
-        draw = function(_, p, bb, r)
-            local q = quote()
-            cardBox(p, bb, r)
-            text(p, bb, "“", r.x + 18, r.y + 40, 48, { weight = "Serif" })
-            local str = q and q.q or "Subraya una frase mientras lees y aparecerá aquí."
-            for i, line in ipairs(p:lines(str, 15, r.w - 34, "Serif", 4)) do
-                text(p, bb, line, r.x + 18, r.y + 62 + i * 20, 15, { weight = "Serif", max = r.w - 32 })
-            end
-            if q and (q.a or q.b) then text(p, bb, q.a or q.b, r.x + 18, r.y + 156, 12, { max = r.w - 32 }) end
         end },
     accesos = { name = "Accesos", size = "s", note = "Historial, favoritos, buscar y modo noche.",
         draw = function(home, p, bb, r)
@@ -237,61 +217,8 @@ M.catalog = {
                 text(p, bb, LETTERS[wd], x + 9, r.y + 150, 11, { gray = 0xCC, align = "center" })
             end
         end },
-    milectura = { name = "Mi lectura", size = "l", note = "Semana, libro actual y las últimas semanas.", go = "activity",
-        draw = function(home, p, bb, r)
-            local st, now = home.stats, os.date("*t")
-            local goal = require("ink/inicio").goal()
-            cardBox(p, bb, r)
-            text(p, bb, "Mi lectura", r.x + 24, r.y + 34, 26, { weight = "Bold" })
-            text(p, bb, MONTHS[now.month]:gsub("^%l", string.upper), r.x + 24, r.y + 62, 15, { gray = 0x44 })
-            text(p, bb, tostring(st and st.streak or 0), r.x + r.w - 24, r.y + 40, 40, { weight = "Bold", align = "right" })
-            text(p, bb, "días de racha", r.x + r.w - 24, r.y + 72, 13, { align = "right" })
-            for i = 1, 7 do
-                local back = 7 - i
-                local cx = r.x + 50 + (i - 1) * 77
-                ring(p, bb, cx, r.y + 128, 21, 9, min(1, (st and st.secs(back) or 0) / 60 / goal))
-                local wd = tonumber(os.date("%w", (st and st.noon or os.time()) - back * 86400)) + 1
-                text(p, bb, LETTERS[wd], cx, r.y + 170, 12, { weight = "SemiBold", align = "center" })
-            end
-            p:box(bb, r.x + 24, r.y + 196, r.w - 48, 116, 24, 0xE8)
-            cover(home, p, bb, r.x + 38, r.y + 206, 66, 96)
-            text(p, bb, home.book and home.book.title or "Sin libro abierto", r.x + 120, r.y + 232, 19,
-                { weight = "Bold", max = r.w - 170 })
-            local part = percent(home.book) / 100
-            p:box(bb, r.x + 120, r.y + 252, r.w - 168, 8, 4, 0xC4)
-            if part > 0 then p:box(bb, r.x + 120, r.y + 252, max(8, (r.w - 168) * part), 8, 4, 0x11) end
-            text(p, bb, percent(home.book) .. " %", r.x + 120, r.y + 282, 13, {})
-            -- 16 semanas: una columna por semana, más negro cuanto más leído.
-            for week = 0, 15 do
-                for day = 0, 6 do
-                    local back = (15 - week) * 7 + (6 - day)
-                    local part_day = min(1, (st and st.secs(back) or 0) / 60 / goal)
-                    local gray = part_day == 0 and 0xE4 or part_day < 0.5 and 0xBB or part_day < 1 and 0x77 or 0x11
-                    p:box(bb, r.x + 72 + week * 26, r.y + 336 + day * 19, 22, 14, 4, gray)
-                end
-            end
-            local secs, pages = weekSeconds(st)
-            if not home.year_done then
-                -- Se cuenta una sola vez por apertura del inicio.
-                home.year_done = 0
-                pcall(function()
-                    for _, b in ipairs(require("ink/datos_libros").library()) do
-                        if b.status == "complete" and b.modified and b.modified:sub(1, 4) == tostring(now.year) then
-                            home.year_done = home.year_done + 1
-                        end
-                    end
-                end)
-            end
-            local done = home.year_done
-            for i, item in ipairs({ { hours(secs), "esta semana" }, { tostring(pages), "páginas" },
-                    { tostring(done), "libros en " .. now.year } }) do
-                local cx = r.x + 100 + (i - 1) * 180
-                text(p, bb, item[1], cx, r.y + 502, 26, { weight = "Bold", align = "center" })
-                text(p, bb, item[2], cx, r.y + 534, 13, { align = "center" })
-            end
-        end },
 }
-M.ORDER = { "fecha", "meta", "racha", "seguir", "cita", "accesos", "leyendo", "semana", "milectura" }
+M.ORDER = { "meta", "racha", "seguir", "accesos", "leyendo", "semana" }
 
 ---------------------------------------------------------------- En el inicio
 
