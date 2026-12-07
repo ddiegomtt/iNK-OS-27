@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.6.5) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.6.6) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -131,6 +131,18 @@ Excepciones, a propósito:
 - Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
   biblioteca para que no quedes atrapado.
 
+
+NOVEDADES DE LA 1.6.6
+---------------------
+Avisos con estilo iOS 27: los avisos que antes salían como cuadro de texto de
+KOReader (errores al abrir, "Cierra el libro primero", USB, modo seguro) ahora
+son una alerta con título, una frase y botones en cápsula. Cuando dos botones
+tienen textos de largo muy distinto (por ejemplo "Cancelar" y "Cerrar y
+conectar") se apilan, el principal arriba.
+Abriendo libro: ahora muestra una alerta con la portada, el título, el autor y
+una barra de pasos. Buscando en el libro: alerta con rueda y botón Cancelar.
+Buscador de Libros: ventana iOS 27 con selector Todo / Título / Autor.
+Teclado: fondo gris, teclas blancas con borde y las de función e intro en gris.
 
 NOVEDADES DE LA 1.6.5
 ---------------------
