@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.6.3) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.6.4) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -131,6 +131,11 @@ Excepciones, a propósito:
 - Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
   biblioteca para que no quedes atrapado.
 
+
+NOVEDADES DE LA 1.6.4
+---------------------
+Archivos y Libros: si una ventana anterior quedó registrada pero ya estaba
+cerrada, ya no impide abrir de nuevo (tocar la carpeta del dock no hacía nada).
 
 NOVEDADES DE LA 1.6.3
 ---------------------

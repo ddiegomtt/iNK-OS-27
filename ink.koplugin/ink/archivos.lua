@@ -706,7 +706,9 @@ end
 
 -- o: { folder = ruta } abre esa carpeta; { tab = id } esa pestaña.
 function M.show(plugin_dir, o)
-    if M.current then return true end
+    -- Una ventana vieja que quedó anotada pero ya se cerró no debe impedir abrir otra.
+    if M.current and not M.current.closed then return true end
+    M.current = nil
     o = o or {}
     local ok, res = pcall(function()
         local first = App.tabPage(App, o.tab or "explorar")

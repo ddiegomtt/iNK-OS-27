@@ -887,7 +887,9 @@ require("ink/lectura")(App)
 
 -- where: "inicio" | "biblioteca" | "mangas" | "buscar" | "colecciones" | "actividad"
 function M.show(plugin_dir, where)
-    if M.current then return true end
+    -- Una ventana vieja que quedó anotada pero ya se cerró no debe impedir abrir otra.
+    if M.current and not M.current.closed then return true end
+    M.current = nil
     local ok, res = pcall(function()
         -- Solo la hoja de información de un libro: al cerrarla se vuelve a lo anterior.
         if type(where) == "table" then
