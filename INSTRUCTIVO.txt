@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.6.2) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.6.3) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -131,6 +131,17 @@ Excepciones, a propósito:
 - Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
   biblioteca para que no quedes atrapado.
 
+
+NOVEDADES DE LA 1.6.3
+---------------------
+Centro de control legible en la pantalla del Kindle:
+  - Íconos y textos en negro (antes eran blancos sobre vidrio claro y casi no
+    se veían).
+  - Fondo más oscuro y botones planos con borde negro fino: se distinguen
+    bien y ya no se corta el degradado a la mitad.
+  - Lo activado se nota: círculo negro con ícono blanco. Los deslizadores de
+    brillo y calidez se rellenan en negro.
+  - El anillo de batería y el Wi-Fi pasan a negro.
 
 NOVEDADES DE LA 1.6.2
 ---------------------

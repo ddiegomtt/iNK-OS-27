@@ -17,7 +17,8 @@ local function round(v) return floor(v + 0.5) end
 
 -- Grises: el vidrio es oscuro, con iconos y texto blancos; encendido = blanco.
 local WHITE, BLACK = 0xFF, 0x00
-local DIM = 0xDD        -- texto secundario
+local INK = 0x11        -- iconos y texto sobre el vidrio claro
+local DIM = 0x55        -- texto secundario
 local ZONE = 2 / 3      -- a la derecha de esto se abre el centro de control
 M.ZONE = ZONE
 
@@ -194,12 +195,12 @@ function M.install(c, expect)
     -- relleno más claro, sin borde.
     local Lienzo = require("ink/lienzo").new(BlitBuffer)
     local function glass(bb, r, radius, alpha, plain)
-        local bw = max(2, unit())
+        local bw = max(2, unit() * 2 - 1)
         if plain then
             -- botones sobre un módulo: más claros, con el mismo borde finísimo
-            Lienzo.panel(bb, r.x, r.y, r.w, r.h, radius, { top = 0xFF, bot = 0xF0, hi = 0xFF, side = 0x55, low = 0xAA, bw = bw })
+            Lienzo.panel(bb, r.x, r.y, r.w, r.h, radius, { top = 0xFF, bot = 0xFF, hi = 0xFF, side = 0x66, low = 0x66, bw = bw })
         else
-            Lienzo.panel(bb, r.x, r.y, r.w, r.h, radius, { top = 0xF8, bot = 0xE6, hi = 0xFF, side = 0x22, low = 0x8C, bw = bw })
+            Lienzo.panel(bb, r.x, r.y, r.w, r.h, radius, { top = 0xEE, bot = 0xEE, hi = 0xFF, side = 0x11, low = 0x11, bw = bw })
         end
     end
 
@@ -208,7 +209,7 @@ function M.install(c, expect)
         height = height or size
         local x, y = cx - floor(size / 2), cy - floor(height / 2)
         local key = "cc:" .. tostring(spec.file or spec.name or ("g" .. tostring(spec.glyph)))
-        Glass.stampCached(bb, BlitBuffer, x, y, size, height, gray or WHITE, key, function(tmp)
+        Glass.stampCached(bb, BlitBuffer, x, y, size, height, gray or INK, key, function(tmp)
             local drawn = false
             if spec.file or spec.name then
                 drawn = pcall(function()
@@ -230,7 +231,7 @@ function M.install(c, expect)
     local function label(bb, str, x, y, size, opts)
         opts = opts or {}
         local t = TextWidget:new{ text = str, face = face(size), bold = opts.bold,
-            fgcolor = Color8(opts.gray or WHITE), max_width = opts.max_width }
+            fgcolor = Color8(opts.gray or INK), max_width = opts.max_width }
         local s = t:getSize()
         local tx = x
         if opts.center then tx = x - floor(s.w / 2) elseif opts.right then tx = x - s.w end
@@ -386,7 +387,7 @@ function M.install(c, expect)
                 if max(ring, bar) >= 0.5 then return BLACK end
             end)
         end
-        Glass.stampCached(bb, BlitBuffer, x, y, d, d, WHITE, "ccpower", function(tmp)
+        Glass.stampCached(bb, BlitBuffer, x, y, d, d, INK, "ccpower", function(tmp)
             for _, q in ipairs(cache[key]) do tmp:paintRect(q.x, q.y, q.w, q.h, Color8(BLACK)) end
         end)
     end
@@ -410,7 +411,7 @@ function M.install(c, expect)
             if flat.key == key and flat.bb then return flat.bb:copy() end
         end
         local base = BlitBuffer.new(w, h, BlitBuffer.TYPE_BB8)
-        base:fill(Color8(0xC8))
+        base:fill(Color8(0x9C))
         for _, name in ipairs({ "add", "power" }) do glass(base, L[name], L[name].w / 2) end
         glass(base, L.platter, L.radius)
         glass(base, L.book, L.radius)
@@ -440,13 +441,13 @@ function M.install(c, expect)
                 local x0, x1 = max(q.x, inset), min(q.x + q.w, r.w - inset)
                 -- Los píxeles de suavizado del borde se dejan al vidrio.
                 if y1 > y0 and x1 > x0 and q.gray == WHITE then
-                    bb:paintRect(r.x + x0, r.y + y0, x1 - x0, y1 - y0, Color8(WHITE))
+                    bb:paintRect(r.x + x0, r.y + y0, x1 - x0, y1 - y0, Color8(INK))
                 end
             end
         end
         -- El icono pasa a negro cuando el relleno lo cubre.
         local covered = r.y + r.h - fill <= cy
-        icon(bb, { file = (c.status_icon_dir or "") .. ch.png }, cx, cy, d, covered and BLACK or WHITE)
+        icon(bb, { file = (c.status_icon_dir or "") .. ch.png }, cx, cy, d, covered and WHITE or INK)
     end
 
     local function disc(bb, x, y, d)
@@ -457,7 +458,7 @@ function M.install(c, expect)
                 if sqrt((px - mid) ^ 2 + (py - mid) ^ 2) <= mid - 0.2 then return WHITE end
             end)
         end
-        for _, q in ipairs(cache[key]) do bb:paintRect(x + q.x, y + q.y, q.w, q.h, Color8(WHITE)) end
+        for _, q in ipairs(cache[key]) do bb:paintRect(x + q.x, y + q.y, q.w, q.h, Color8(INK)) end
     end
 
     -- Botón redondo. `inner`: está dentro del módulo de conectividad.
@@ -465,7 +466,7 @@ function M.install(c, expect)
         local on = isOn(id)
         if on then disc(bb, r.x, r.y, r.w)
         elseif inner then glass(bb, r, r.w / 2, 0.2, true) end
-        icon(bb, spec_of(id), r.x + floor(r.w / 2), r.y + floor(r.h / 2), round(r.w * 0.46), on and BLACK or WHITE)
+        icon(bb, spec_of(id), r.x + floor(r.w / 2), r.y + floor(r.h / 2), round(r.w * 0.46), on and WHITE or INK)
     end
 
     -- Cápsula 2x1: círculo con el icono y el nombre (hasta dos líneas).
@@ -475,7 +476,7 @@ function M.install(c, expect)
         local d = r.h - 2 * pad
         local circle = { x = r.x + pad, y = r.y + pad, w = d, h = d }
         if on then disc(bb, circle.x, circle.y, d) else glass(bb, circle, d / 2, 0.2, true) end
-        icon(bb, spec_of(id), circle.x + floor(d / 2), circle.y + floor(d / 2), round(d * 0.5), on and BLACK or WHITE)
+        icon(bb, spec_of(id), circle.x + floor(d / 2), circle.y + floor(d / 2), round(d * 0.5), on and WHITE or INK)
         local size = r.h * 0.165
         local tx = r.x + pad + d + round(r.h * 0.1)
         local width = r.x + r.w - tx - round(r.h * 0.08)
@@ -525,7 +526,7 @@ function M.install(c, expect)
             local r = L[ctl[1]]
             local cx, cy = mid(r)
             local enabled = reading or (ctl[1] == "play" and self.book ~= nil)
-            icon(bb, own(ctl[2]), cx, cy, round(r.h * (ctl[1] == "play" and 0.85 or 0.8)), enabled and WHITE or 0x99)
+            icon(bb, own(ctl[2]), cx, cy, round(r.h * (ctl[1] == "play" and 0.85 or 0.8)), enabled and INK or 0xA0)
         end
     end
 
@@ -563,17 +564,17 @@ function M.install(c, expect)
             local charging = false
             pcall(function() charging = Device:getPowerDevice():isCharging() and true or false end)
             local gap = charging and 19 or nil
-            blend(bb, gx, y, (Shapes.gauge(d, pct, 0, 0, WHITE, gap)), 0x50)
-            if pct > 0 then blend(bb, gx, y, (Shapes.gauge(d, pct, 0, WHITE, WHITE, gap)), WHITE) end
+            blend(bb, gx, y, (Shapes.gauge(d, pct, 0, 0, WHITE, gap)), 0xCC)
+            if pct > 0 then blend(bb, gx, y, (Shapes.gauge(d, pct, 0, WHITE, WHITE, gap)), INK) end
             if charging then
                 local bw, bh = round(8 * k), round(13 * k)
-                blend(bb, gx + round(20.333 * k - bw / 2), y + round((20.335 - 18.833) * k - bh / 2), (Shapes.bolt(bw, bh)), WHITE)
+                blend(bb, gx + round(20.333 * k - bw / 2), y + round((20.335 - 18.833) * k - bh / 2), (Shapes.bolt(bw, bh)), INK)
             end
         end
         -- Glifo del diseño: 18 x 13,333 (apagado: 14) sobre el anillo de 41.
         local iw, ih = round(18 * k), round((on and 13.3333 or 14) * k)
         icon(bb, own(on and "ios_wifi.svg" or "ios_wifi_off.svg"), cx, y + round(20.335 * k - 6.668 * k) + floor(ih / 2),
-            iw, WHITE, ih)
+            iw, INK, ih)
         y = y + round(32 * k) + round(r.w * 0.08)
         if cap then
             label(bb, cap .. " %", cx, y, size, { center = true, bold = true })
