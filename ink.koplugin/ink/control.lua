@@ -673,8 +673,7 @@ function M.install(c, expect)
     end
 
     local function say(text)
-        local Info = try("ui/widget/infomessage")
-        if Info then UIManager:show(Info:new{ text = text }) end
+        require("ink/dialogos").aviso(text)
     end
 
     -- Plugin kindlemtp (aparte, de danihrndzld): transferencia por MTP sin salir

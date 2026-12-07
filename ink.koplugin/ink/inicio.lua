@@ -820,7 +820,7 @@ end
 ---------------------------------------------------------------- Accesos
 
 local function info(text)
-    UIManager:show(require("ui/widget/infomessage"):new{ text = text })
+    require("ink/dialogos").aviso(text)
 end
 
 local function send(fm, name)

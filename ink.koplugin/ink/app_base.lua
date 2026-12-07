@@ -527,17 +527,28 @@ function Base:onBackAjustes()
     return true
 end
 
--- Pide un texto con el teclado de KOReader.
-function Base:ask(title, value, ok_label, fn)
+-- Pide un texto con el teclado de KOReader. `o` (opcional) lo muestra como la
+-- ventana de iNK: { window = true, description, scopes = {...}, scope = n };
+-- `fn(texto, ámbito)`.
+function Base:ask(title, value, ok_label, fn, o)
     self.volatile = true
+    o = o or {}
     local InputDialog = require("ui/widget/inputdialog")
     local dialog
-    dialog = InputDialog:new{ title = title, input = value or "", buttons = { {
+    local width
+    if o.window then
+        local Screen = require("device").screen
+        width = math.floor(math.min(Screen:getWidth(), Screen:getHeight()) * 0.7)
+    end
+    dialog = InputDialog:new{ title = title, input = value or "", width = width,
+        description = o.description, scopes = o.scopes, scope = o.scope, _ink_window = o.window,
+        buttons = { {
         { text = "Cancelar", id = "close", callback = function() UIManager:close(dialog) end },
         { text = ok_label or "OK", is_enter_default = true, callback = function()
             local value_in = dialog:getInputText()
+            local scope = dialog.scope
             UIManager:close(dialog)
-            if value_in ~= "" then self:act(function() fn(value_in) end) end
+            if value_in ~= "" then self:act(function() fn(value_in, scope) end) end
         end },
     } } }
     UIManager:show(dialog)
@@ -562,7 +573,7 @@ function Base:leave(fn)
         end)
         if not ok then
             logger.warn("ink app:", err)
-            UIManager:show(require("ui/widget/infomessage"):new{ text = "No se pudo abrir: " .. tostring(err) })
+            require("ink/dialogos").fallo("No se pudo abrir", err)
         end
     end)
 end

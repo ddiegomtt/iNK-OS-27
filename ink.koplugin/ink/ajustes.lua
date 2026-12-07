@@ -481,7 +481,7 @@ function App:dispatch(pos, kind)
 end
 
 function App:info(text)
-    UIManager:show(require("ui/widget/infomessage"):new{ text = text })
+    require("ink/dialogos").aviso(text)
 end
 
 function App:onTapAjustes(_, ges)
@@ -571,7 +571,7 @@ function M.show(plugin_dir, which)
     end)
     if not ok then
         logger.err("ink ajustes:", res)
-        UIManager:show(require("ui/widget/infomessage"):new{ text = "No se pudo abrir Ajustes:\n" .. tostring(res) })
+        require("ink/dialogos").fallo("No se pudo abrir Ajustes", res)
         return false
     end
     M.current = res

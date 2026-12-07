@@ -78,11 +78,73 @@ local function logo(p, bb, x, y, side)
 end
 M.logo = logo
 
+local spinner
 local DRAW = {}
+
+-- Alerta iOS 27 (lienzo, «Avisos»): título centrado, una frase y cápsulas.
+-- Principal en negro, secundaria en gris; si los dos textos difieren mucho en
+-- largo, se apilan (la principal arriba).
+local function alertButtons(o)
+    local list = {}
+    if o.single then
+        list[1] = { o.ok or "Entendido", "p", "ok" }
+    elseif o.ok == nil then
+        list[1] = { o.cancel or "Cancelar", "s", "cancel" }
+    else
+        list[1] = { o.cancel or "Cancelar", "s", "cancel" }
+        list[2] = { o.ok, "p", "ok" }
+    end
+    local stacked = #list == 2 and (o.stacked or math.abs(#list[1][1] - #list[2][1]) > 3)
+    if stacked then list = { list[2], list[1] } end
+    return list, stacked
+end
+
+local function drawAlert(d, bb)
+    local p, o = d.p, d.opts
+    local W, inner = 400, 352
+    local title = p:lines(o.title, 20, inner, "Bold", 3)
+    local body = o.text and p:lines(o.text, 16, inner, "Regular", 9) or {}
+    local list, stacked = alertButtons(o)
+    local bh = stacked and (2 * 52 + 8) or 52
+    local top = o.spinner and 60 or 0
+    local h = 26 + top + #title * 26 + (#body > 0 and 8 + #body * 22 or 0) + 22 + bh + 18
+    local x, y = (632 - W) / 2, floor((840 - h) / 2)
+    card(d, bb, x, y, W, h)
+    local ty = y + 26
+    if o.spinner then spinner(p, bb, p:x(316), p:px(ty + 22)) ty = ty + top end
+    for _, line in ipairs(title) do
+        p:label(bb, line, 316, ty + 13, 20, { weight = "Bold", align = "center", max = inner })
+        ty = ty + 26
+    end
+    if #body > 0 then ty = ty + 8 end
+    for _, line in ipairs(body) do
+        p:label(bb, line, 316, ty + 11, 16, { gray = 0x33, align = "center", max = inner })
+        ty = ty + 22
+    end
+    local by = y + h - 18 - bh
+    local function act(kind)
+        if kind == "ok" then return function() d:finish(o.fn) end end
+        return function() d:finish(o.cancel_fn) end
+    end
+    local bx, bw = x + 24, W - 48
+    for i, b in ipairs(list) do
+        local primary = b[2] == "p"
+        if stacked then
+            pill(d, bb, bx, by + (i - 1) * 60, bw, 52, b[1], primary and 0x11 or 0xD0, primary and 0xFF or 0x11, act(b[3]),
+                primary and 0x11 or 0xB4)
+        else
+            local w = (bw - (#list - 1) * 12) / #list
+            pill(d, bb, bx + (i - 1) * (w + 12), by, w, 52, b[1], primary and 0x11 or 0xD0, primary and 0xFF or 0x11, act(b[3]),
+                primary and 0x11 or 0xB4)
+        end
+    end
+end
 
 -- opts: title, text, ok, cancel, fn, destructive
 function DRAW.confirm(d, bb)
-    local p, o = d.p, d.opts
+    local o = d.opts
+    if not (o.destructive or o.icon or o.logo) then return drawAlert(d, bb) end
+    local p = d.p
     local title = p:lines(o.title, 17, 264, "Bold", 3)
     local body = o.text and p:lines(o.text, 15, 264, "Regular", 9) or {}
     local icon = o.logo and 84 or ((o.destructive or o.icon) and 40 or 0)
@@ -124,6 +186,36 @@ function DRAW.confirm(d, bb)
     else
         pill(d, bb, x + 14, by, 130, 48, o.cancel or "Cancelar", 0xDE, 0x11, cancel)
         pill(d, bb, x + 156, by, 130, 48, o.ok, 0x11, 0xFF, ok)
+    end
+end
+
+-- opts: title (libro), author. «Abriendo libro»: portada, nombre y barra de pasos.
+function DRAW.opening(d, bb)
+    local p, o = d.p, d.opts
+    local W, inner = 400, 352
+    local lines = p:lines(o.title or "", 16, inner, "Regular", 2)
+    local h = 26 + 120 + 18 + 26 + 8 + #lines * 22 + (o.author and 22 or 0) + 20 + 10 + 22
+    local x, y = (632 - W) / 2, floor((840 - h) / 2)
+    card(d, bb, x, y, W, h)
+    local cx, ty = 316, y + 26
+    p:shade(bb, p:x(cx - 42), p:px(ty), p:px(84), p:px(120), p:px(10), 10, 5, 0.2)
+    p:box(bb, cx - 42, ty, 84, 120, 10, 0x30, 0x11)
+    local letter = (o.title or "L"):match("^[%z\1-\127\194-\244][\128-\191]*") or "L"
+    p:label(bb, letter:upper(), cx, ty + 60, 44, { weight = "Bold", gray = 0xFF, align = "center" })
+    ty = ty + 138
+    p:label(bb, "Abriendo libro", cx, ty + 13, 20, { weight = "Bold", align = "center", max = inner })
+    ty = ty + 34
+    for _, line in ipairs(lines) do
+        p:label(bb, line, cx, ty + 11, 16, { gray = 0x33, align = "center", max = inner })
+        ty = ty + 22
+    end
+    if o.author and o.author ~= "" then
+        p:label(bb, o.author, cx, ty + 11, 16, { gray = 0x55, align = "center", max = inner })
+        ty = ty + 22
+    end
+    ty = ty + 20
+    for i = 0, 4 do
+        p:box(bb, cx - 118 + i * 48, ty, 44, 10, 5, i < 3 and 0x11 or 0xBD)
     end
 end
 
@@ -180,7 +272,7 @@ function DRAW.power(d, bb)
     pill(d, bb, x + 14, y + 276, w - 28, 48, "Cancelar", 0x11, 0xFF, function() d:finish() end)
 end
 
-local function spinner(p, bb, cx, cy)
+function spinner(p, bb, cx, cy)
     for i = 0, 7 do
         local a = math.rad(i * 45 - 90)
         local gray = 0x11 + (7 - i) * 0x18
@@ -262,9 +354,13 @@ local function dialogClass()
     return Dialog
 end
 
+local function make(kind, opts)
+    return require("ink/guard").widget(dialogClass(), "dialogo"):new{ kind = kind, opts = opts }
+end
+
 local function open(kind, opts)
     local ok, res = pcall(function()
-        local w = require("ink/guard").widget(dialogClass(), "dialogo"):new{ kind = kind, opts = opts }
+        local w = make(kind, opts)
         UIManager:show(w, "ui")
         return w
     end)
@@ -272,11 +368,77 @@ local function open(kind, opts)
     logger.warn("iNK diálogo:", res)
 end
 
+-- La ventana «Abriendo libro» de un archivo (sin mostrarla).
+function M.opening(file)
+    local book = require("ink/datos_libros").info(file)
+    return make("opening", { title = book.title, author = book.author })
+end
+
+-- «Abriendo libro»: KOReader lo avisa con un cuadro de texto; aquí se cambia por
+-- la alerta de iNK (mismo momento, mismo cierre). Si algo falla, queda el de KOReader.
+function M.hookOpening()
+    if M._hooked then return end
+    local ReaderUI = require("apps/reader/readerui")
+    local orig = ReaderUI.showReaderCoroutine
+    if type(orig) ~= "function" then return end
+    M._hooked = true
+    function ReaderUI:showReaderCoroutine(file, provider, seamless, ...)
+        local show = UIManager.show
+        if not seamless then
+            UIManager.show = function(um, widget, ...)
+                UIManager.show = show
+                if widget and widget.timeout == 0.0 and not widget.invisible then
+                    local ok, w = pcall(M.opening, file)
+                    if ok and w then
+                        show(um, w, ...)
+                        UIManager:scheduleIn(0, function() UIManager:close(w, "ui") end)
+                        return
+                    end
+                end
+                return show(um, widget, ...)
+            end
+        end
+        local ok, err = pcall(orig, self, file, provider, seamless, ...)
+        UIManager.show = show
+        if not ok then error(err, 0) end
+    end
+end
+
 -- Si el diseño falla, se pregunta con la ventana de KOReader: nunca en silencio.
 function M.confirm(o)
     return open("confirm", o) or UIManager:show(require("ui/widget/confirmbox"):new{
         text = o.title .. (o.text and ("\n\n" .. o.text) or ""), ok_text = o.ok,
         cancel_text = o.cancel or "Cancelar", ok_callback = o.fn })
+end
+
+-- Aviso con un solo botón (reemplaza al cuadro de texto de KOReader).
+-- Con salto de línea: la primera línea es el título; sin él, un texto corto
+-- es el título y uno largo va como mensaje bajo «Aviso».
+function M.aviso(title, text, ok)
+    if title and not text then
+        local first, rest = tostring(title):match("^(.-)\n+(.+)$")
+        if first then title, text = first, rest
+        elseif #title > 32 then title, text = "Aviso", title end
+    end
+    local w = open("confirm", { title = title, text = text, ok = ok or "Entendido", single = true })
+    if w then return w end
+    return UIManager:show(require("ui/widget/infomessage"):new{ text = tostring(title) .. (text and ("\n\n" .. text) or "") })
+end
+M.info = M.aviso
+
+-- Algo no abrió: alerta sin el texto técnico (queda en el registro de iNK).
+function M.fallo(title, err)
+    pcall(function() require("ink/guard").record(title, err) end)
+    return M.aviso(title, "Algo falló al iniciar. El detalle quedó en el registro de iNK.")
+end
+
+-- Espera con rueda y Cancelar. Devuelve la ventana: se cierra con UIManager:close.
+-- Al cancelar llama a dismiss_callback, como el aviso de KOReader (Trapper).
+function M.progress(title, text, cancel)
+    local w
+    w = open("confirm", { title = title, text = text, spinner = true, cancel = cancel or "Cancelar",
+        cancel_fn = function() if w and w.dismiss_callback then w.dismiss_callback() end end })
+    return w
 end
 
 function M.value(o) return open("value", o) end

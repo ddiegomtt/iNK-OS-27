@@ -79,7 +79,7 @@ local function leave(app, fn)
         end)
         if not ok then
             logger.warn("ink ajustes:", err)
-            UIManager:show(require("ui/widget/infomessage"):new{ text = "No se pudo abrir: " .. tostring(err) })
+            require("ink/dialogos").fallo("No se pudo abrir", err)
         end
     end)
 end
@@ -1339,7 +1339,7 @@ local function usb(app)
     if try(function() return Device:canToggleMassStorage() end) then
         leave(app, function() UIManager:broadcastEvent(event("RequestUSBMS")) end)
     else
-        app:info("Conecta el cable USB al computador y acepta el aviso del Kindle.")
+        require("ink/dialogos").aviso("Conecta el cable USB", "Enchúfalo al computador y acepta el aviso del Kindle.")
     end
 end
 

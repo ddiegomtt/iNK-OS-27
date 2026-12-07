@@ -145,9 +145,7 @@ function showHome(ui)
     end
     if not ok then
         logger.err("ink inicio:", err)
-        require("ui/uimanager"):show(require("ui/widget/infomessage"):new{
-            text = "No se pudo abrir el inicio nuevo:\n" .. tostring(err),
-        })
+        require("ink/dialogos").fallo("No se pudo abrir el inicio", err)
     end
 end
 
@@ -173,8 +171,7 @@ end
 function showSettings(ui)
     local ok, err = pcall(function()
         if ui and ui.document then
-            return require("ui/uimanager"):show(require("ui/widget/infomessage"):new{
-                text = "Los Ajustes de iNK se abren desde la biblioteca: cierra el libro primero." })
+            return require("ink/dialogos").aviso("Cierra el libro primero", "Los Ajustes de iNK se abren desde la biblioteca.")
         end
         require("ink/ajustes").show(PLUGIN_DIR)
     end)
@@ -185,8 +182,7 @@ end
 local function showApp(ui, module, label)
     local ok, err = pcall(function()
         if ui and ui.document then
-            return require("ui/uimanager"):show(require("ui/widget/infomessage"):new{
-                text = label .. " de iNK se abre desde la biblioteca: cierra el libro primero." })
+            return require("ink/dialogos").aviso("Cierra el libro primero", label .. " de iNK se abre desde la biblioteca.")
         end
         require(module).show(PLUGIN_DIR)
     end)
@@ -307,6 +303,7 @@ end
 
 function Ink:init()
     require("ink/dialogos").setup(PLUGIN_DIR)
+    pcall(require("ink/dialogos").hookOpening)
     self.ui.menu:registerToMainMenu(self)
     wifiAuto("ensure")
     replaceLibrary()
@@ -344,10 +341,8 @@ function Ink:init()
     if state.safe and not state.safe_shown then
         state.safe_shown = true
         require("ui/uimanager"):nextTick(function()
-            require("ui/uimanager"):show(require("ui/widget/infomessage"):new{
-                text = "iNK está en MODO SEGURO: " .. state.safe
-                    .. ".\nEl tema está apagado. Para volver a probarlo: Menú > Herramientas > iNK OS 27 activado.",
-            })
+            require("ink/dialogos").aviso("iNK está en modo seguro",
+                tostring(state.safe) .. ".\nEl tema está apagado. Para volver a probarlo: Menú › Herramientas › iNK OS 27 activado.")
         end)
     end
 
@@ -409,7 +404,7 @@ function Ink:addToMainMenu(menu_items)
         end,
         callback = function()
             if not state.settings then
-                require("ui/uimanager"):show(require("ui/widget/infomessage"):new{ text = tostring(state.reason) })
+                require("ink/dialogos").aviso("iNK no está disponible", tostring(state.reason))
                 return
             end
             if state.safe then

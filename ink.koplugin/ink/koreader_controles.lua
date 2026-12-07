@@ -122,7 +122,57 @@ function M.install(c, expect)
         return text_init(self, ...)
     end
 
+
+    -- Selector segmentado (Todo | Título | Autor) de la ventana de búsqueda.
+    local InputContainer = c.require("ui/widget/container/inputcontainer")
+    local GestureRange = c.require("ui/gesturerange")
+    local Geom = c.require("ui/geometry")
+    local Font = c.require("ui/font")
+    local TextWidget = c.require("ui/widget/textwidget")
+    local UIManager = c.require("ui/uimanager")
+    local Segmented = InputContainer:extend{ name = "ink_segmentado", selected = 1 }
+    function Segmented:init()
+        self.height = pt(40)
+        self.dimen = Geom:new{ x = 0, y = 0, w = self.width, h = self.height }
+        self.ges_events = { TapSegment = { GestureRange:new{ ges = "tap", range = function() return self.dimen end } } }
+        self.labels = {}
+    end
+    function Segmented:getSize() return Geom:new{ w = self.width, h = self.height } end
+    function Segmented:paintTo(bb, x, y)
+        self.dimen.x, self.dimen.y = x, y
+        local w, h, n = self.width, self.height, #self.options
+        bb:paintRoundedRect(x, y, w, h, BB.Color8(0xD4), math.floor(h / 2))
+        local seg = math.floor((w - 2 * px(2)) / n)
+        for i, name in ipairs(self.options) do
+            local sx, on = x + px(2) + (i - 1) * seg, i == self.selected
+            if on then
+                bb:paintRoundedRect(sx, y + px(2), seg, h - 2 * px(2), BB.COLOR_WHITE, math.floor((h - 2 * px(2)) / 2))
+                bb:paintBorder(sx, y + px(2), seg, h - 2 * px(2), math.max(1, px(1)), BB.Color8(0x11),
+                    math.floor((h - 2 * px(2)) / 2))
+            end
+            local tw = TextWidget:new{ text = name, face = Font:getFace("cfont", 17), bold = on,
+                fgcolor = BB.COLOR_BLACK }
+            local size = tw:getSize()
+            tw:paintTo(bb, sx + math.floor((seg - size.w) / 2), y + math.floor((h - size.h) / 2))
+            tw:free()
+        end
+    end
+    function Segmented:onTapSegment(_, ges)
+        local n = #self.options
+        local seg = math.floor((self.width - 2 * px(2)) / n)
+        local i = math.floor((ges.pos.x - self.dimen.x - px(2)) / seg) + 1
+        i = math.max(1, math.min(n, i))
+        if i ~= self.selected then
+            self.selected = i
+            if self.on_change then self.on_change(i) end
+            UIManager:setDirty(self.show_parent or "all", "ui", self.dimen)
+        end
+        return true
+    end
+    M.Segmented = Segmented
+
     local function isSearch(dialog)
+        if dialog._ink_window then return true end
         if dialog.title == _("Calibre metadata search") then return true end
         for i = 1, #(dialog.buttons or {}) do
             for j = 1, #dialog.buttons[i] do
@@ -136,7 +186,26 @@ function M.install(c, expect)
     function InputDialog:init(...)
         self._ink_search = isSearch(self)
         if self._ink_search and (self.input_hint == nil or self.input_hint == "") then self.input_hint = "Buscar" end
-        return dialog_init(self, ...)
+        local res = dialog_init(self, ...)
+        if self._ink_window and c.theme.radius > 0 then pcall(function()
+            -- Ventana como la alerta del lienzo: esquinas grandes, borde negro y
+            -- el selector de ámbito sobre el campo.
+            local frame = self.dialog_frame
+            frame.radius, frame.bordersize = pt(38), math.max(2, px(2))
+            frame.color, frame.background = BB.COLOR_BLACK, BB.COLOR_WHITE
+            if self.scopes and self.vgroup then
+                if not self._ink_seg then
+                    self._ink_seg = Segmented:new{ options = self.scopes, selected = self.scope or 1,
+                        width = self.width - 2 * pt(24), show_parent = self,
+                        on_change = function(i) self.scope = i end }
+                end
+                local row = require("ui/widget/container/centercontainer"):new{
+                    dimen = Geom:new{ w = self.width, h = self._ink_seg:getSize().h + pt(8) }, self._ink_seg }
+                table.insert(self.vgroup, 3, row)
+                self.vgroup:resetLayout()
+            end
+        end) end
+        return res
     end
 
     local function lens(bb, x, y, d)
@@ -205,8 +274,9 @@ function M.install(c, expect)
     local ConfirmBox = c.require("ui/widget/confirmbox")
     if c.theme.radius > 0 then ConfirmBox.padding = px(16) end
 
-    -- Teclado: teclas redondeadas sobre gris, las de función más oscuras y la
-    -- de intro en negro. Las teclas y lo que hacen siguen siendo los de KOReader.
+    -- Teclado como el de iOS (lienzo, «Teclado»): fondo gris, teclas blancas con
+    -- borde marcado, las de función e intro en gris más oscuro. Las teclas y lo
+    -- que hacen siguen siendo los de KOReader.
     pcall(function()
     local VirtualKeyboard = c.require("ui/widget/virtualkeyboard")
     expect(VirtualKeyboard, "addKeys", "function", "VirtualKeyboard")
@@ -217,29 +287,21 @@ function M.install(c, expect)
             or (kb.symbolmode_keys or {})[l] ~= nil or (kb.utf8mode_keys or {})[l] ~= nil
             or (kb.umlautmode_keys or {})[l] ~= nil
     end
-    -- La letra de una tecla está en el fondo de sus contenedores.
-    local function whiten(widget, depth)
-        if not widget or depth > 4 then return end
-        if widget.text and widget.face then widget.fgcolor = BB.COLOR_WHITE return end
-        for _, child in ipairs(widget) do whiten(child, depth + 1) end
-    end
     local add_keys = VirtualKeyboard.addKeys
     function VirtualKeyboard:addKeys(...)
         local res = add_keys(self, ...)
         if c.theme.radius == 0 then return res end
         local panel = self[1] and self[1][1]
-        if panel then panel.background, panel.color = BB.Color8(0xDD), BB.Color8(0x99) end
+        if panel then panel.background, panel.color = BB.Color8(0xD2), BB.Color8(0x99) end
         for _, row in ipairs(self.layout or {}) do
             for _, key in ipairs(row) do
                 local f = key[1]
                 if f then
                     local active = f.background ~= BB.COLOR_WHITE
-                    f.radius = pt(9)
-                    if key.key == "\n" then
-                        f.background = BB.COLOR_BLACK
-                        whiten(f, 0)
-                    elseif functional(self, key) and not active then
-                        f.background = BB.Color8(0xBB)
+                    f.radius = pt(8)
+                    f.color = BB.Color8(0x80)
+                    if (key.key == "\n" or functional(self, key)) and not active then
+                        f.background = BB.Color8(0xA8)
                     else
                         f.background = BB.COLOR_WHITE
                     end
@@ -253,6 +315,10 @@ function M.install(c, expect)
     -- Barra de título: sin la raya de abajo y con los iconos en un círculo.
     local bar_init = TitleBar.init
     function TitleBar:init(...)
+        if self.show_parent and self.show_parent._ink_window and c.theme.radius > 0 then
+            self.align, self.with_bottom_line, self.title_multilines = "center", false, false
+            if self.info_text then self.subtitle, self.info_text = self.info_text, nil end
+        end
         if self.with_bottom_line then self.bottom_line_color = BB.COLOR_WHITE end
         -- En una ventana (más angosta que la pantalla), el título se aparta de la esquina.
         if self.width and self.width < c.Screen:getWidth() and c.theme.radius > 0 then

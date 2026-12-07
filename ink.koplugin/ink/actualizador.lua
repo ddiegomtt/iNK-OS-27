@@ -282,7 +282,7 @@ end
 
 local function tell(text)
     local ok = pcall(function() require("ink/dialogos").toast(text) end)
-    if not ok then UIManager:show(require("ui/widget/infomessage"):new{ text = text }) end
+    if not ok then pcall(require("ink/dialogos").aviso, text) end
 end
 
 local function failed(reason)

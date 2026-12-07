@@ -718,7 +718,7 @@ function M.show(plugin_dir, o)
     end)
     if not ok then
         logger.warn("ink archivos:", res)
-        UIManager:show(require("ui/widget/infomessage"):new{ text = "No se pudo abrir Archivos:\n" .. tostring(res) })
+        require("ink/dialogos").fallo("No se pudo abrir Archivos", res)
         return false
     end
     M.current = res

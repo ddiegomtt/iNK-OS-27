@@ -634,21 +634,25 @@ end
 
 ---------------------------------------------------------------- Buscar
 
-local function matches(book, query)
-    local hay = (book.title .. " " .. (book.author or "") .. " " .. book.name):lower()
+local function matches(book, query, scope)
+    local hay
+    if scope == 2 then hay = book.title or ""
+    elseif scope == 3 then hay = book.author or ""
+    else hay = (book.title .. " " .. (book.author or "") .. " " .. book.name) end
+    hay = hay:lower()
     for word in query:lower():gmatch("%S+") do
         if not hay:find(word, 1, true) then return false end
     end
     return true
 end
 
-function App:search(query)
+function App:search(query, scope)
     local recent = get("sios_recent_searches", {})
     for i = #recent, 1, -1 do if recent[i] == query then table.remove(recent, i) end end
     table.insert(recent, 1, query)
     while #recent > 4 do table.remove(recent) end
     save("sios_recent_searches", recent)
-    self.query = query
+    self.query, self.scope = query, scope or 1
     self:current().scroll = 0
 end
 
@@ -669,7 +673,9 @@ function App:searchPage()
                     app:icon(bb, "micro", app:x(571), mid, 22, nil, 0x77)
                 end
                 app:addHit(app:x(32), app:px(fy), app:px(520), app:px(48), function()
-                    app:ask("Buscar en tu biblioteca", app.query or "", "Buscar", function(q) app:search(q) end)
+                    app:ask("Buscar en la biblioteca", app.query or "", "Buscar", function(q, scope) app:search(q, scope) end,
+                        { window = true, description = "Escribe el título o el autor del libro.",
+                          scopes = { "Todo", "Título", "Autor" }, scope = app.scope })
                 end)
                 if app.query then
                     app:addHit(app:x(550), app:px(fy), app:px(50), app:px(48), function()
@@ -686,12 +692,12 @@ function App:searchPage()
                 label = "Resultados"
                 local manga = Datos.mangaDir()
                 for _, b in ipairs(all) do
-                    if matches(b, app.query) then found[#found + 1] = b end
+                    if matches(b, app.query, app.scope) then found[#found + 1] = b end
                 end
                 if manga then
                     for _, item in ipairs(Datos.scan(manga)) do
                         local b = app:info_of(item.path)
-                        if matches(b, app.query) then found[#found + 1] = b end
+                        if matches(b, app.query, app.scope) then found[#found + 1] = b end
                     end
                 end
             else
@@ -905,8 +911,7 @@ function M.show(plugin_dir, where)
     end)
     if not ok then
         logger.warn("ink libros:", res)
-        require("ui/uimanager"):show(require("ui/widget/infomessage"):new{
-            text = "No se pudo abrir Libros:\n" .. tostring(res) })
+        require("ink/dialogos").fallo("No se pudo abrir Libros", res)
         return false
     end
     M.current = res

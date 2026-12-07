@@ -353,8 +353,11 @@ function K:search(query, done)
     local UIManager = require("ui/uimanager")
     local Trapper = require("ui/trapper")
     Trapper:wrap(function()
-        local info = require("ui/widget/infomessage"):new{ text = "Buscando… (toca para cancelar)" }
-        UIManager:show(info)
+        local info = require("ink/dialogos").progress("Buscando…", "Toca Cancelar para detener la búsqueda.")
+        if not info then
+            info = require("ui/widget/infomessage"):new{ text = "Buscando… (toca para cancelar)" }
+            UIManager:show(info)
+        end
         UIManager:forceRePaint()
         local s = ui.search or {}
         local flags = s.current_search_type and s.current_search_type.flags

@@ -3,9 +3,7 @@ local Settings = require("ink/settings")
 local M = {}
 
 local function notify(text)
-    local UIManager = require("ui/uimanager")
-    local InfoMessage = require("ui/widget/infomessage")
-    UIManager:show(InfoMessage:new{ text = text })
+    require("ink/dialogos").aviso(text)
 end
 
 -- `state`: { settings, applied (snapshot), report, reason }.
