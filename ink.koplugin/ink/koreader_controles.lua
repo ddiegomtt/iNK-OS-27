@@ -203,6 +203,22 @@ function M.install(c, expect)
                     local r = f.radius or 0
                     bb:paintRect(x, y + r, bw, size.h - 2 * r, BB.COLOR_BLACK)
                     bb:paintRect(x + size.w - bw, y + r, bw, size.h - 2 * r, BB.COLOR_BLACK)
+                    -- Esquinas: del blanco al negro, difuminado según hacia dónde mira el borde.
+                    for _, corner in ipairs({ { 0, 0, -1 }, { size.w - r, 0, -1 }, { 0, size.h - r, 1 }, { size.w - r, size.h - r, 1 } }) do
+                        local cx = corner[1] + (corner[1] == 0 and r or 0)
+                        local cy = corner[2] + (corner[3] < 0 and r or 0)
+                        for j = 0, r - 1 do
+                            for i = 0, r - 1 do
+                                local dx, dy = corner[1] + i + 0.5 - cx, corner[2] + j + 0.5 - cy
+                                local d = math.sqrt(dx * dx + dy * dy)
+                                if d > r - bw - 0.5 and d < r + 0.5 then
+                                    local k = math.abs(dy / d)           -- 1 = arriba/abajo (blanco), 0 = lado (negro)
+                                    local v = math.floor(0x11 + (0xFF - 0x11) * k * k + 0.5)
+                                    bb:paintRect(x + corner[1] + i, y + corner[2] + j, 1, 1, BB.Color8(v))
+                                end
+                            end
+                        end
+                    end
                 end
             end
             if self.scopes and self.vgroup then

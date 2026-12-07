@@ -139,7 +139,8 @@ inicio). En oscuro: fondo negro, módulos grises, iconos blancos y lo activo
 (botones y deslizador) en blanco. En claro: módulos blancos, iconos negros y
 lo activo en negro. Antes era siempre claro. Solo cambian los colores.
 Ventanas y alertas: borde finísimo, blanco arriba y abajo y negro a izquierda y
-derecha (antes era gris o negro por todos lados).
+derecha, con un pequeño degradado entre ambos en las esquinas (antes era gris o
+negro por todos lados).
 
 NOVEDADES DE LA 1.6.6
 ---------------------
