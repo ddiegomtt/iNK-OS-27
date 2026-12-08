@@ -1,4 +1,4 @@
-iNK OS 27 (version 1.6.7) - INSTRUCTIVO PARA PRINCIPIANTES
+iNK OS 27 (version 1.6.8) - INSTRUCTIVO PARA PRINCIPIANTES
 ==========================================
 
 iNK OS 27 cambia la apariencia de KOReader por una al estilo iOS, en grises.
@@ -131,6 +131,32 @@ Excepciones, a propósito:
 - Si el inicio de iNK falla, o iNK entra en modo seguro, se muestra la
   biblioteca para que no quedes atrapado.
 
+
+NOVEDADES DE LA 1.6.8
+---------------------
+Rendimiento, batería y memoria (Kindle real):
+  - Batería: el registro de diagnóstico ahora viene apagado por defecto; se
+    eliminó el refresco cada minuto mientras lees y las escrituras constantes
+    a la memoria flash en cada toque; el aviso de batería lee sysfs cada 3 min.
+  - Memoria y fluidez: al abrir un libro o suspender se liberan las cachés de
+    fondos, centro de control y portadas; el reloj en Ajustes/Libros/Archivos
+    repinta solo la hora; iconos cacheados con stampCached; deslizar brillo y
+    calidez ya no consulta red ni batería en cada movimiento; índice de
+    capítulos y búsquedas cacheados; eliminados archivos sin uso (~410 KB).
+  - Correcciones: se arreglaron los subrayados que desaparecían al desplazarse,
+    el orden natural con números largos en Kindle ARM, el ícono de Wi-Fi
+    apagado (ahora con barra diagonal) y guardar al quitar favoritos.
+Fidelidad a Apple iOS / iPadOS 27:
+  - Material Liquid Glass suavizado: bordes laterales en gris medio-suave sin
+    contornos negros duros en ventanas, tarjetas, centro de control y controles.
+  - Alertas unificadas al estándar iOS 27: título y texto alineados a la
+    izquierda, esquinas concéntricas con botones cápsula y botón secundario
+    suave sin borde.
+  - Barra de pestañas de Libros con botón circular de Buscar separado a la
+    derecha, interruptores ovalados iOS 27 en todos los menús, botones
+    circulares en modo edición, menú sin líneas divisorias internas, teclado
+    con teclas más redondeadas e Intro en negro, Large Title en Ajustes y
+    fuente Inter-SemiBold real en la hoja de lectura.
 
 NOVEDADES DE LA 1.6.7
 ---------------------
