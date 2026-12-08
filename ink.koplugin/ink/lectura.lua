@@ -141,7 +141,7 @@ function App:highlightsPage()
             local text = app:lines(h.text ~= "" and h.text or h.note, 17, 536, "Regular", 3)
             local note = h.note and h.text ~= "" and app:lines(h.note, 14, 536, "Regular", 2) or {}
             local tall = 18 + #text * 24 + #note * 20 + 34
-            if app:visible(app:px(at), app:px(tall)) then
+            if app:visible(at, tall) then
                 app:round(bb, app:x(24), app:px(at), app:px(584), app:px(tall), app:px(26), 0xFF)
                 for i, line in ipairs(text) do
                     app:text(bb, line, app:x(44), app:px(at + 6 + i * 24), 17, { max = 544 })

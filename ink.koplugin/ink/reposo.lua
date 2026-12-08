@@ -34,16 +34,21 @@ local function average(bb, x, y, w, h)
     return sum / max(1, n)
 end
 
+local SUB = { { 0.25, 0.25 }, { 0.75, 0.25 }, { 0.25, 0.75 }, { 0.75, 0.75 } }
+
 -- Luna creciente: un disco al que se le resta otro.
 local function moon(bb, Color8, x, y, d, gray)
     local r = d / 2
+    local r2, cut2 = r * r, (r * 0.82) * (r * 0.82)
+    local ox, oy = r * 0.62, r * 0.45
     for j = 0, d - 1 do
         for i = 0, d - 1 do
             local cov = 0
-            for _, p in ipairs({ { 0.25, 0.25 }, { 0.75, 0.25 }, { 0.25, 0.75 }, { 0.75, 0.75 } }) do
+            for k = 1, 4 do
+                local p = SUB[k]
                 local u, v = i + p[1] - r, j + p[2] - r
-                local a, b = u - r * 0.62, v + r * 0.45
-                if u * u + v * v <= r * r and a * a + b * b > (r * 0.82) ^ 2 then cov = cov + 0.25 end
+                local a, b = u - ox, v + oy
+                if u * u + v * v <= r2 and a * a + b * b > cut2 then cov = cov + 0.25 end
             end
             if cov > 0 then
                 local base = bb:getPixel(x + i, y + j):getColor8().a
@@ -63,6 +68,7 @@ function M.paint(bb, c)
     local label = c.TextWidget:new{ text = c.text, face = c.face, fgcolor = Color8(0x11),
         max_width = c.W - px(140) }
     local dim = label:getSize()
+    label:free()
     local icon, h = px(24), px(60)
     local w = min(c.W - px(24), px(24) + icon + px(12) + dim.w + px(30))
     local x = floor((c.W - w) / 2)
@@ -70,25 +76,27 @@ function M.paint(bb, c)
     local dark = average(bb, x, y, w, h) < 128
     local ink = dark and 0xFF or 0x11
 
-    -- Fondo desenfocado, recortado a la forma de la cápsula.
+    -- Fondo desenfocado, recortado a la forma de la cápsula (con limpieza segura).
     local behind, blurred = BB.new(w, h, BB.TYPE_BB8), BB.new(w, h, BB.TYPE_BB8)
-    behind:blitFrom(bb, 0, 0, x, y, w, h)
-    Glass.backdrop(blurred, behind, w, h, Color8, 1, 0)
-    for j = 0, h - 1 do
-        for i = 0, w - 1 do
-            if inside(i, j, w, h) then
-                bb:setPixel(x + i, y + j, Color8(blurred:getPixel(i, j):getColor8().a))
+    local ok, err = pcall(function()
+        behind:blitFrom(bb, 0, 0, x, y, w, h)
+        Glass.backdrop(blurred, behind, w, h, Color8, 1, 0)
+        for j = 0, h - 1 do
+            for i = 0, w - 1 do
+                if inside(i, j, w, h) then
+                    bb:setPixel(x + i, y + j, Color8(blurred:getPixel(i, j):getColor8().a))
+                end
             end
         end
-    end
-    behind:free()
-    blurred:free()
+    end)
+    if behind.free then behind:free() end
+    if blurred.free then blurred:free() end
+    if not ok then error(err) end
     -- Velo al 50 % y brillo en el filo.
     Glass.piece(bb, x, y, w, h, h / 2, Color8, { tint = dark and 0x11 or 0xF6, alpha = 0.5,
         u = max(1, px(1)), spec = dark and 0.7 or 0.95, ring = 0.35, dark = dark and 8 or 34 })
 
     moon(bb, Color8, x + px(24), y + floor((h - icon) / 2), icon, ink)
-    label:free()
     label = c.TextWidget:new{ text = c.text, face = c.face, fgcolor = Color8(ink), max_width = c.W - px(140) }
     label:paintTo(bb, x + px(24) + icon + px(12), y + floor((h - dim.h) / 2))
     label:free()

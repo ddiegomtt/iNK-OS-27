@@ -69,18 +69,21 @@ return function(Home)
 
 ---------------------------------------------------------------- Pastillas del modo editar
 
+-- Botones circulares 48×48 pt (iOS 27 Toolbar - Top: un solo ícono va en círculo).
 function Home:paintEditPills(bb)
     local t = self:theme()
-    local w, h, y = self:px(96), self:px(46), self:px(18)
-    local lx, rx = self:x(24), self:x(632 - 24) - w
-    pill(self, bb, lx, y, w, h, "brush", t.ink)
-    self:hit(self.hits, lx - self:px(8), 0, w + self:px(16), y + h + self:px(14), function() self:setOverlay("editmenu") end)
-    pill(self, bb, rx, y, w, h, "check", t.ink)
-    self:hit(self.hits, rx - self:px(8), 0, w + self:px(16), y + h + self:px(14), function() self:setEditing(false) end)
+    local d, y = self:px(48), self:px(18)
+    local lx, rx = self:x(24), self:x(632 - 24) - d
+    pill(self, bb, lx, y, d, d, "brush", t.ink)
+    self:hit(self.hits, lx - self:px(10), 0, d + self:px(20), y + d + self:px(14), function() self:setOverlay("editmenu") end)
+    pill(self, bb, rx, y, d, d, "check", t.ink)
+    self:hit(self.hits, rx - self:px(10), 0, d + self:px(20), y + d + self:px(14), function() self:setEditing(false) end)
 end
 
 ---------------------------------------------------------------- Menú del pincel
 
+-- Menú contextual estilo iOS 27 (Menus/Light Examples.pdf): sin líneas
+-- divisorias entre acciones del mismo grupo.
 function Home:paintEditMenu(bb)
     local t = self:theme()
     local rows = {
@@ -89,16 +92,15 @@ function Home:paintEditMenu(bb)
         { "photo", "Fondo de pantalla", function() self.wall_pick = self.wall self:setOverlay("wallpaper") end },
         { "pages", "Editar páginas", function() self:setOverlay("pages") end },
     }
-    local x, y, w = self:x(24), self:px(74), self:px(320)
-    local rh = self:px(62)
-    local h = rh * #rows + self:px(16)
-    self:glassOverContent(bb, x, y, w, h, self:px(34), 0.9)
+    local x, y, w = self:x(24), self:px(76), self:px(304)
+    local rh = self:px(54)
+    local h = rh * #rows + self:px(20)
+    self:glassOverContent(bb, x, y, w, h, self:px(28), 0.9)
     self.menu_box = { x = x, y = y, w = w, h = h }
     for i, r in ipairs(rows) do
-        local ry = y + self:px(8) + (i - 1) * rh
-        glyph(self, bb, r[1], x + self:px(46), ry + rh / 2, self:px(30), t.ink)
-        self:text(bb, r[2], x + self:px(80), ry + floor(rh / 2), 18, { weight = i == 4 and "SemiBold" or "Medium", max = 220 })
-        if i < #rows then bb:paintRect(x + self:px(24), ry + rh - 1, w - self:px(48), max(1, self:px(1)), Color8(t.edge)) end
+        local ry = y + self:px(10) + (i - 1) * rh
+        glyph(self, bb, r[1], x + self:px(44), ry + rh / 2, self:px(26), t.ink)
+        self:text(bb, r[2], x + self:px(76), ry + floor(rh / 2), 17, { weight = "Medium", max = 212 })
         self:hit(self.over_hits, x, ry, w, rh, r[3])
     end
 end
@@ -142,10 +144,10 @@ function Home:paintGallery(bb)
     self.gallery_page = max(1, min(#pages, self.gallery_page or 1))
     local x, y = self:x(8), self:px(52)
     local w, h = self:px(616), self.H - y - self:px(8)
-    self:glassOverContent(bb, x, y, w, h, self:px(44), 0.92)
+    self:glassOverContent(bb, x, y, w, h, self:px(38), 0.92)
     self.menu_box = { x = x, y = y, w = w, h = h }
-    C.rrect(bb, x + floor(w / 2) - self:px(26), y + self:px(10), self:px(52), self:px(6), self:px(3), { fill = t.soft })
-    self:text(bb, "Agregar widget", x + floor(w / 2), y + self:px(46), 20, { weight = "SemiBold", align = "center" })
+    C.rrect(bb, x + floor(w / 2) - self:px(29), y + self:px(6), self:px(58), self:px(4), self:px(2), { fill = self.dark and 0x66 or 0xC4 })
+    self:text(bb, "Agregar widget", x + floor(w / 2), y + self:px(44), 20, { weight = "SemiBold", align = "center" })
     for _, it in ipairs(pages[self.gallery_page] or {}) do
         local def = Widgets.catalog[it.id]
         local r = { x = it.x, y = 128 + it.y, w = it.w, h = it.h }
@@ -180,11 +182,11 @@ end
 
 function Home:paintPersonalize(bb)
     local t = self:theme()
-    local x, w, h = self:x(12), self:px(608), self:px(336)
-    local y = self.H - h - self:px(12)
-    self:glassOverContent(bb, x, y, w, h, self:px(44), 0.9)
+    local x, w, h = self:x(8), self:px(616), self:px(336)
+    local y = self.H - h - self:px(8)
+    self:glassOverContent(bb, x, y, w, h, self:px(38), 0.95)
     self.menu_box = { x = x, y = y, w = w, h = h }
-    C.rrect(bb, x + floor(w / 2) - self:px(20), y + self:px(8), self:px(40), self:px(5), self:px(2.5), { fill = t.soft })
+    C.rrect(bb, x + floor(w / 2) - self:px(29), y + self:px(6), self:px(58), self:px(4), self:px(2), { fill = self.dark and 0x66 or 0xC4 })
     local mid = y + self:px(52)
     -- El sol cambia entre claro y obscuro.
     glyph(self, bb, "sun", x + self:px(48), mid, self:px(40), t.ink)
@@ -214,7 +216,7 @@ function Home:paintPersonalize(bb)
         local pw, ph = tw + self:px(40), self:px(40)
         local py = ty + d + self:px(18)
         if selected then
-            C.rrect(bb, cx - floor(pw / 2), py, pw, ph, ph / 2, { fill = 0xFF, line = t.edge, bw = max(1, self:px(1.5)) })
+            C.rrect(bb, cx - floor(pw / 2), py, pw, ph, ph / 2, { fill = 0xFF, line = self.dark and 0x77 or 0xC8, bw = max(1, self:px(1)) })
         end
         self:text(bb, opt[2], cx, py + floor(ph / 2), 19, { weight = selected and "SemiBold" or "Medium", align = "center",
             gray = selected and 0x00 or t.ink })
@@ -321,13 +323,13 @@ function Home:paintPages(bb)
     self.menu_box = { x = 0, y = 0, w = self.W, h = self.H }
     local label = self:labelGray(bb)
     local n, pages = Widgets.count(), Widgets.pages()
-    local tw, th = self:px(125), self:px(166)
+    local tw, th = self:px(125), self:px(160)
     local function cell(i)
-        return self:x(36 + (i % 4) * 145), self:px(130 + floor(i / 4) * 250)
+        return self:x(36 + (i % 4) * 145), self:px(112 + floor(i / 4) * 224)
     end
-    local ww, wh, wy = self:px(96), self:px(46), self:px(18)
-    pill(self, bb, self:x(632 - 24) - ww, wy, ww, wh, "check", t.ink)
-    self:hit(self.over_hits, self:x(632 - 24) - ww - self:px(8), 0, ww + self:px(16), wy + wh + self:px(14),
+    local wd, wy = self:px(48), self:px(18)
+    pill(self, bb, self:x(632 - 24) - wd, wy, wd, wd, "check", t.ink)
+    self:hit(self.over_hits, self:x(632 - 24) - wd - self:px(10), 0, wd + self:px(20), wy + wd + self:px(14),
         function() self:setOverlay(nil) end)
     local scale = 125 / 632
     for i = 1, n do
@@ -371,21 +373,23 @@ function Home:paintConfirmPage(bb)
     self.over_hits = {}
     C.dim(bb, 0.62)
     local t = self:theme()
-    local x, y, w, h = self:x(36), self:px(300), self:px(560), self:px(238)
-    self:glassOverContent(bb, x, y, w, h, self:px(44), 0.95)
+    local x, y, w, h = self:x(36), self:px(302), self:px(560), self:px(222)
+    self:glassOverContent(bb, x, y, w, h, self:px(38), 0.95)
     self.menu_box = { x = 0, y = 0, w = self.W, h = self.H }
     local count = #((Widgets.pages()[self.pending_page or 0]) or {})
-    self:text(bb, "¿Quitar esta página?", x + self:px(36), y + self:px(52), 24, { weight = "Bold" })
+    self:text(bb, "¿Quitar esta página?", x + self:px(28), y + self:px(44), 22, { weight = "Bold" })
     self:text(bb, count == 1 and "Se borrará su widget." or ("Se borrarán sus " .. count .. " widgets."),
-        x + self:px(36), y + self:px(96), 17, { gray = t.soft })
-    self:text(bb, "Tus apps y datos no se tocan.", x + self:px(36), y + self:px(122), 17, { gray = t.soft })
-    local bw, bh = floor((w - self:px(36 * 2 + 16)) / 2), self:px(56)
-    local by = y + self:px(160)
-    local bx1, bx2 = x + self:px(36), x + self:px(36) + bw + self:px(16)
-    C.rrect(bb, bx1, by, bw, bh, bh / 2, { fill = 0xFF, line = 0xB4, bw = max(1, self:px(1.5)) })
-    self:text(bb, "Cancelar", bx1 + floor(bw / 2), by + floor(bh / 2), 19, { weight = "Medium", gray = 0x00, align = "center" })
-    C.rrect(bb, bx2, by, bw, bh, bh / 2, { fill = 0x11 })
-    self:text(bb, "Quitar", bx2 + floor(bw / 2), by + floor(bh / 2), 19, { weight = "Bold", gray = 0xFF, align = "center" })
+        x + self:px(28), y + self:px(84), 17, { gray = t.soft })
+    self:text(bb, "Tus apps y datos no se tocan.", x + self:px(28), y + self:px(108), 17, { gray = t.soft })
+    -- Concentricidad exacta iOS 27: botón h=48 (r=24) + margen 14 = tarjeta r=38.
+    local pad, gap, bh = self:px(14), self:px(12), self:px(48)
+    local bw = floor((w - pad * 2 - gap) / 2)
+    local by = y + h - pad - bh
+    local bx1, bx2 = x + pad, x + pad + bw + gap
+    C.rrect(bb, bx1, by, bw, bh, bh / 2, { fill = self.dark and 0x3A or 0xE2 })
+    self:text(bb, "Cancelar", bx1 + floor(bw / 2), by + floor(bh / 2), 18, { weight = "Medium", gray = t.ink, align = "center" })
+    C.rrect(bb, bx2, by, bw, bh, bh / 2, { fill = self.dark and 0xFF or 0x11 })
+    self:text(bb, "Quitar", bx2 + floor(bw / 2), by + floor(bh / 2), 18, { weight = "Bold", gray = self.dark and 0x00 or 0xFF, align = "center" })
     self:hit(self.over_hits, bx1, by, bw, bh, function() self.pending_page = nil self:setOverlay("pages") end)
     self:hit(self.over_hits, bx2, by, bw, bh, function() self:removePageConfirmed() end)
 end

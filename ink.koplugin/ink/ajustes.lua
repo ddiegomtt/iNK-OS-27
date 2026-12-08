@@ -76,7 +76,7 @@ function App:init()
     self.hits = {}
     self._tick = function()
         if self.closed then return end
-        self:refresh("ui")
+        self:paintClock()
         self:schedule()
     end
     self:schedule()
@@ -106,6 +106,19 @@ end
 -- Cambio de página: deslizando si la pantalla puede; si no, como antes.
 function App:slide(dir)
     self:refresh(require("ink/movimiento").slide(dir) and "ui" or "full")
+end
+
+-- Actualiza únicamente el rectángulo del reloj sin reconstruir toda la pantalla.
+function App:paintClock()
+    if self.closed or self.popup or not self.cache or not self.clock_back then return end
+    local ok, err = pcall(function()
+        self:drawClock(self.cache)
+        local cy = self.clock_y + self:px(self.clock_dy or 0)
+        local region = Geom:new{ x = self.clock_x, y = cy,
+            w = self.clock_back:getWidth(), h = self.clock_back:getHeight() }
+        UIManager:setDirty(self, function() return "ui", region end)
+    end)
+    if not ok then logger.warn("ink app: reloj", err) end
 end
 
 -- La pantalla se guarda ya dibujada; refresh() la vuelve a hacer.
@@ -288,7 +301,8 @@ function App:paintRow(bb, row, y, last)
         self:text(bb, row.label, tx, mid, 17, { gray = ink, max = room, weight = row.weight })
     end
     if not last then
-        self:rect(bb, tx, py + ph - max(1, self:px(1)), self:x(CARD_X + CARD_W - 20) - tx, max(1, self:px(1)), T.line)
+        -- Separador iOS (Lists/_Separator.pdf): desde el texto hasta el borde derecho de la tarjeta.
+        self:rect(bb, tx, py + ph - max(1, self:px(1)), self:x(CARD_X + CARD_W) - tx, max(1, self:px(1)), T.line)
     end
     if not row.off and (row.tap or row.hold) then
         self:addHit(self:x(CARD_X), py, self:px(CARD_W), ph, row.tap, row.hold)
@@ -379,13 +393,19 @@ end
 
 function App:paintHeader(bb, page)
     self:rect(bb, 0, 0, self.W, self:px(HEADER), T.page)
+    local entry = self:current()
     if #self.stack > 1 then
         local x, y, d = self:x(24), self:px(18), self:px(44)
         self:glass(bb, x, y, d, d, d / 2, 1)
         self:glyph(bb, { { 14.5, 5 }, { 7.5, 12 }, { 14.5, 19 } }, x + self:px(10), y + self:px(11), 22, 2.2, T.ink)
         self:addHit(0, 0, self:px(100), self:px(HEADER), function() self:back() end)
+        self:text(bb, page.title, floor(self.W / 2), self:px(42), 17, { weight = "SemiBold", align = "center", max = 300 })
+    elseif (entry and entry.scroll or 0) < 20 then
+        -- Large Title en la raíz de Ajustes (iOS 27), se compacta al desplazar.
+        self:text(bb, page.title, self:x(CARD_X), self:px(42), 30, { weight = "Bold", max = 380 })
+    else
+        self:text(bb, page.title, floor(self.W / 2), self:px(42), 17, { weight = "SemiBold", align = "center", max = 300 })
     end
-    self:text(bb, page.title, floor(self.W / 2), self:px(42), 17, { weight = "SemiBold", align = "center", max = 300 })
     self:drawClock(bb)
 end
 

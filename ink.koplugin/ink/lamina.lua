@@ -64,9 +64,10 @@ function M.install(c, expect)
             local free = target(self) - self.bar:getSize().h - extra - title_h()
                 - self.footer_top_margin:getSize().h - self.footer:getSize().h
             local row = self.item_height + Screen:scaleBySize(8)
+            local prev_max = self.max_per_page
             self.max_per_page = max(1, min(self.max_per_page or 99, floor(free / row)))
-            -- La primera página se armó dentro de orig_init con las medidas antiguas.
-            if self.item_table then self:updateItems(1) end
+            -- Solo rehace la página 1 si cambió realmente max_per_page.
+            if self.item_table and self.max_per_page ~= prev_max then self:updateItems(1) end
         end)
         if not ok then logger.warn("ink: lámina del menú:", err) end
         return unpack(res)

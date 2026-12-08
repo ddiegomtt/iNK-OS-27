@@ -49,8 +49,8 @@ function Base:icon(bb, name, cx, cy, w, h, gray)
         self:image(target, { file = file, width = pw, height = ph, alpha = true }, tx, ty)
     end
     if gray and gray > 0 then
-        -- Los iconos son negros: para otro tono se estampan.
-        require("ink/glass").stamp(bb, Blitbuffer, x, y, pw, ph, gray, function(tmp) draw(tmp, 0, 0) end)
+        -- Los iconos son negros: se estampa usando la silueta cacheada en disco/RAM.
+        require("ink/glass").stampCached(bb, Blitbuffer, x, y, pw, ph, gray, "lib:" .. name, function(tmp) draw(tmp, 0, 0) end)
     else
         draw(bb, x, y)
     end
@@ -121,18 +121,27 @@ function Base:visible(y, h)
     return self:px(y + h) > 0 and self:px(y) < self.H
 end
 
--- Esquinas redondeadas de algo ya pintado: se repone el fondo fuera del arco.
+-- Esquinas redondeadas de algo ya pintado: se repone el fondo fuera del arco
+-- sin crear tablas en el bucle interior.
 function Base:trimCorners(bb, x, y, w, h, r, bg)
     local W, H = bb:getWidth(), bb:getHeight()
+    local c = Color8(bg)
+    local r2 = r * r
     for j = 0, r - 1 do
+        local dy = r - j - 0.5
+        local dy2 = dy * dy
+        local yt, yb = y + j, y + h - 1 - j
         for i = 0, r - 1 do
-            local dx, dy = r - i - 0.5, r - j - 0.5
-            if dx * dx + dy * dy > r * r then
-                for _, p in ipairs({ { x + i, y + j }, { x + w - 1 - i, y + j },
-                        { x + i, y + h - 1 - j }, { x + w - 1 - i, y + h - 1 - j } }) do
-                    if p[1] >= 0 and p[2] >= 0 and p[1] < W and p[2] < H then
-                        bb:setPixel(p[1], p[2], Color8(bg))
-                    end
+            local dx = r - i - 0.5
+            if dx * dx + dy2 > r2 then
+                local xl, xr = x + i, x + w - 1 - i
+                if yt >= 0 and yt < H then
+                    if xl >= 0 and xl < W then bb:setPixel(xl, yt, c) end
+                    if xr >= 0 and xr < W then bb:setPixel(xr, yt, c) end
+                end
+                if yb >= 0 and yb < H then
+                    if xl >= 0 and xl < W then bb:setPixel(xl, yb, c) end
+                    if xr >= 0 and xr < W then bb:setPixel(xr, yb, c) end
                 end
             end
         end
@@ -236,14 +245,21 @@ end
 
 ---------------------------------------------------------------- Barra de pestañas
 
+-- Barra de pestañas flotante iOS 27 (Tab Bar - iPhone.pdf): cápsula principal
+-- con píldora activa concéntrica + botón circular separado a la derecha para Buscar.
 function Base:tabbar(bb, current)
-    local tabs = self.tabs
-    local n = #tabs
-    local w = n * 104 + (n - 1) * 2 + 8
-    local x, y = (632 - w) / 2, self:pt(self.H) - 22 - 62
+    local main, detached = {}, nil
+    for _, tab in ipairs(self.tabs) do
+        if tab.detach then detached = tab else main[#main + 1] = tab end
+    end
+    local n = #main
+    local pill_w = n * 104 + (n - 1) * 2 + 8
+    local gap, det_d = 12, 62
+    local total_w = detached and (pill_w + gap + det_d) or pill_w
+    local x, y = (632 - total_w) / 2, self:pt(self.H) - 22 - 62
     local px, py, ph = self:x(x), self:px(y), self:px(62)
-    self:pane(bb, px, py, self:px(w), ph, ph / 2, { spread = 22 })
-    for i, tab in ipairs(tabs) do
+    self:pane(bb, px, py, self:px(pill_w), ph, ph / 2, { spread = 22 })
+    for i, tab in ipairs(main) do
         local ix = x + 4 + (i - 1) * 106
         if tab.id == current then
             C.rrect(bb, self:x(ix), py + self:px(4), self:px(104), self:px(54), self:px(27), { fill = 0xDC })
@@ -253,6 +269,17 @@ function Base:tabbar(bb, current)
         self:text(bb, tab.label, cx, py + self:px(46), 11,
             { weight = tab.id == current and "Bold" or "SemiBold", align = "center" })
         self:addHit(self:x(ix), py, self:px(106), ph, function() self:tab(tab.id) end)
+    end
+    if detached then
+        local dx = x + pill_w + gap
+        local dpx, dpd = self:x(dx), self:px(det_d)
+        self:pane(bb, dpx, py, dpd, dpd, dpd / 2, { spread = 22 })
+        if detached.id == current then
+            C.rrect(bb, dpx + self:px(4), py + self:px(4), self:px(54), self:px(54), self:px(27), { fill = 0xDC })
+        end
+        self:icon(bb, detached.icon, dpx + floor(dpd / 2), py + floor(dpd / 2), detached.w or 25, detached.h or 25)
+        self:addHit(dpx - self:px(4), py - self:px(4), dpd + self:px(8), dpd + self:px(8),
+            function() self:tab(detached.id) end)
     end
 end
 
@@ -444,28 +471,30 @@ end
 
 function Base:paintAlert(bb, p)
     C.dim(bb, 0.72)
-    local w, pad = 360, 24
-    local title = self:lines(p.title, 19, w - 56, "Bold", 3)
-    local body = self:lines(p.text or "", 16, w - 56, "Regular", 8)
-    local h = 26 + #title * 24 + 8 + #body * 21 + 22 + 48 + pad
+    -- Concentricidad exacta iOS 27 (Alert.pdf): botón h=48 (r=24) + margen 14 = tarjeta r=38.
+    local w, pad, tpad = 368, 14, 24
+    local title = self:lines(p.title, 19, w - 2 * tpad, "Bold", 3)
+    local body = self:lines(p.text or "", 16, w - 2 * tpad, "Regular", 8)
+    local h = 24 + #title * 24 + 8 + #body * 21 + 22 + 48 + pad
     local x, y = (632 - w) / 2, (self:pt(self.H) - h) / 2
     local px, py = self:x(x), self:px(y)
-    C.shadow(bb, px, py, self:px(w), self:px(h), self:px(38), self:px(32), self:px(12), 0.24)
-    C.rrect(bb, px, py, self:px(w), self:px(h), self:px(38), { fill = 0xFC, line = 0xBD, bw = max(1, self:px(1)) })
-    local ty = y + 26
+    C.shadow(bb, px, py, self:px(w), self:px(h), self:px(38), self:px(28), self:px(10), 0.20)
+    C.panel(bb, px, py, self:px(w), self:px(h), self:px(38),
+        { top = 0xF8, bot = 0xF2, hi = 0xFF, low = 0xF4, side = 0x96, bw = max(1, self:px(1)) })
+    local ty = y + 24
     for _, line in ipairs(title) do
-        self:text(bb, line, self:x(x + 28), self:px(ty + 12), 19, { weight = "Bold", max = w - 56 })
+        self:text(bb, line, self:x(x + tpad), self:px(ty + 12), 19, { weight = "Bold", max = w - 2 * tpad })
         ty = ty + 24
     end
     ty = ty + 8
     for _, line in ipairs(body) do
-        self:text(bb, line, self:x(x + 28), self:px(ty + 10), 16, { gray = 0x33, max = w - 56 })
+        self:text(bb, line, self:x(x + tpad), self:px(ty + 10), 16, { gray = 0x33, max = w - 2 * tpad })
         ty = ty + 21
     end
-    local by, bw = y + h - pad - 48, (w - 2 * pad - 12) / 2
+    local by, bw = y + h - pad - 48, (w - 2 * pad - 10) / 2
     if p.ok then
         self:pill(bb, x + pad, by, bw, 48, "Cancelar", { fill = 0xE2, size = 17, fn = function() self:closePopup() end })
-        self:pill(bb, x + pad + bw + 12, by, bw, 48, p.ok,
+        self:pill(bb, x + pad + bw + 10, by, bw, 48, p.ok,
             { fill = 0x11, ink = 0xFF, size = 17, fn = function() self:act(p.fn) end })
     else
         self:pill(bb, x + pad, by, w - 2 * pad, 48, "OK", { fill = 0x11, ink = 0xFF, size = 17,

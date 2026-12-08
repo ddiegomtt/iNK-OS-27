@@ -60,10 +60,11 @@ end
 
 local function card(d, bb, x, y, w, h)
     local p = d.p
-    p:shade(bb, p:x(x), p:px(y), p:px(w), p:px(h), p:px(34), 24, 10, 0.14)
-    -- Borde finísimo: blanco arriba y abajo, negro a izquierda y derecha.
-    C.panel(bb, p:x(x), p:px(y), p:px(w), p:px(h), p:px(34),
-        { top = 0xF4, bot = 0xF4, hi = 0xFF, low = 0xFF, side = 0x11, bw = max(1, p:px(1)) })
+    p:shade(bb, p:x(x), p:px(y), p:px(w), p:px(h), p:px(38), 24, 10, 0.14)
+    -- Vidrio opaco iOS 27 (Liquid Glass - Regular - Large): especular blanco arriba/abajo,
+    -- bisel lateral suave (sin contorno negro duro).
+    C.panel(bb, p:x(x), p:px(y), p:px(w), p:px(h), p:px(38),
+        { top = 0xF8, bot = 0xF2, hi = 0xFF, low = 0xF4, side = 0x96, bw = max(1, p:px(1)) })
     d.card = { x = p:x(x), y = p:px(y), w = p:px(w), h = p:px(h) }
 end
 
@@ -101,43 +102,50 @@ local function alertButtons(o)
     return list, stacked
 end
 
+-- Alerta iOS 27 (Alerts/Alert.pdf): título y texto alineados a la izquierda
+-- (centrados solo cuando hay rueda de espera arriba), tarjeta r=38 concéntrica
+-- con botones cápsula h=48 (r=24) y margen 14pt; botón secundario gris suave sin borde.
 local function drawAlert(d, bb)
     local p, o = d.p, d.opts
-    local W, inner = 400, 352
+    local W, pad, tpad = 400, 14, 24
+    local inner = W - 2 * tpad
     local title = p:lines(o.title, 20, inner, "Bold", 3)
     local body = o.text and p:lines(o.text, 16, inner, "Regular", 9) or {}
     local list, stacked = alertButtons(o)
-    local bh = stacked and (2 * 52 + 8) or 52
+    local btn_h, gap = 48, 10
+    local bh = stacked and (2 * btn_h + gap) or btn_h
     local top = o.spinner and 60 or 0
-    local h = 26 + top + #title * 26 + (#body > 0 and 8 + #body * 22 or 0) + 22 + bh + 18
+    local h = 24 + top + #title * 26 + (#body > 0 and 8 + #body * 22 or 0) + 22 + bh + pad
     local x, y = (632 - W) / 2, floor((840 - h) / 2)
     card(d, bb, x, y, W, h)
-    local ty = y + 26
+    local ty = y + 24
+    local align = o.spinner and "center" or "left"
+    local tx = o.spinner and 316 or (x + tpad)
     if o.spinner then spinner(p, bb, p:x(316), p:px(ty + 22)) ty = ty + top end
     for _, line in ipairs(title) do
-        p:label(bb, line, 316, ty + 13, 20, { weight = "Bold", align = "center", max = inner })
+        p:label(bb, line, tx, ty + 13, 20, { weight = "Bold", align = align, max = inner })
         ty = ty + 26
     end
     if #body > 0 then ty = ty + 8 end
     for _, line in ipairs(body) do
-        p:label(bb, line, 316, ty + 11, 16, { gray = 0x33, align = "center", max = inner })
+        p:label(bb, line, tx, ty + 11, 16, { gray = 0x33, align = align, max = inner })
         ty = ty + 22
     end
-    local by = y + h - 18 - bh
+    local by = y + h - pad - bh
     local function act(kind)
         if kind == "ok" then return function() d:finish(o.fn) end end
         return function() d:finish(o.cancel_fn) end
     end
-    local bx, bw = x + 24, W - 48
+    local bx, bw = x + pad, W - 2 * pad
     for i, b in ipairs(list) do
         local primary = b[2] == "p"
         if stacked then
-            pill(d, bb, bx, by + (i - 1) * 60, bw, 52, b[1], primary and 0x11 or 0xD0, primary and 0xFF or 0x11, act(b[3]),
-                primary and 0x11 or 0xB4)
+            pill(d, bb, bx, by + (i - 1) * (btn_h + gap), bw, btn_h, b[1],
+                primary and 0x11 or 0xE2, primary and 0xFF or 0x11, act(b[3]))
         else
-            local w = (bw - (#list - 1) * 12) / #list
-            pill(d, bb, bx + (i - 1) * (w + 12), by, w, 52, b[1], primary and 0x11 or 0xD0, primary and 0xFF or 0x11, act(b[3]),
-                primary and 0x11 or 0xB4)
+            local w = (bw - (#list - 1) * gap) / #list
+            pill(d, bb, bx + (i - 1) * (w + gap), by, w, btn_h, b[1],
+                primary and 0x11 or 0xE2, primary and 0xFF or 0x11, act(b[3]))
         end
     end
 end
@@ -512,7 +520,7 @@ function M.toast(text)
         end
         local area = require("ui/geometry"):new{ x = 0, y = 0, w = p.W, h = p:px(90) }
         local t = Toast:new{ dimen = area }
-        local function close() UIManager:close(t, "ui", area) UIManager:setDirty("all", "ui", area) end
+        local function close() UIManager:close(t, "ui", area) end
         function Toast:handleEvent(ev)
             if ev.handler == "onGesture" then close()
             elseif ev.handler == "onCloseWidget" then UIManager:unschedule(close) end

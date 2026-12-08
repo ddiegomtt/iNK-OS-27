@@ -24,7 +24,7 @@ App.tabs = {
     { id = "inicio", label = "Inicio", icon = "tab_inicio" },
     { id = "biblioteca", label = "Biblioteca", icon = "tab_biblioteca" },
     { id = "mangas", label = "Mangas", icon = "tab_mangas", w = 34, h = 26 },
-    { id = "buscar", label = "Buscar", icon = "tab_buscar" },
+    { id = "buscar", label = "Buscar", icon = "tab_buscar", detach = true },
 }
 
 local function get(key, default)
@@ -695,7 +695,8 @@ function App:searchPage()
                     if matches(b, app.query, app.scope) then found[#found + 1] = b end
                 end
                 if manga then
-                    for _, item in ipairs(Datos.scan(manga)) do
+                    if not app.data.manga_scan then app.data.manga_scan = Datos.scan(manga) end
+                    for _, item in ipairs(app.data.manga_scan) do
                         local b = app:info_of(item.path)
                         if matches(b, app.query, app.scope) then found[#found + 1] = b end
                     end

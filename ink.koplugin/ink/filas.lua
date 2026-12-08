@@ -105,15 +105,17 @@ function M.install(c, expect)
         return Shape:new{ width = s.w, height = s.h, rects = s.rects }
     end
 
+    -- Interruptor estilo iOS 27 (Toggles/Light Examples.pdf): perilla ovalada alargada.
     local function switch(on, enabled)
-        local w, h = ip(51), ip(31)
+        local w, h = ip(58), ip(28)
         local fill = on and (enabled and ON or DIM) or (enabled and OFF or 0xEE)
-        return shape("sw" .. tostring(on) .. tostring(enabled), w, h, function()
+        return shape("sw27" .. tostring(on) .. tostring(enabled), w, h, function()
             local out = Shapes.roundRect(w, h, h / 2, fill, fill, 0, 0xFF)
             local inset = ip(2)
-            local d = h - 2 * inset
-            local ox = on and (w - d - inset) or inset
-            for _, r in ipairs(Shapes.roundRect(d, d, d / 2, 0xFF, 0xFF, 0, fill)) do
+            local kh = h - 2 * inset
+            local kw = ip(34)
+            local ox = on and (w - kw - inset) or inset
+            for _, r in ipairs(Shapes.roundRect(kw, kh, kh / 2, 0xFF, 0xFF, 0, fill)) do
                 out[#out + 1] = { x = r.x + ox, y = r.y + inset, w = r.w, h = r.h, gray = r.gray }
             end
             return out
@@ -179,11 +181,9 @@ function M.install(c, expect)
             local as = self.acc and self.acc:getSize().w or 0
             self.detail:paintTo(bb, x + w - margin - pad - as - gap_d - ds.w, y + floor((h - ds.h) / 2))
         end
-        -- Línea fina entre filas del mismo grupo: empieza donde el texto y
-        -- termina con el mismo margen en el otro lado (no llega a los bordes
-        -- de la tarjeta); la última fila del grupo no la lleva.
+        -- Separador iOS (Lists/_Separator.pdf): empieza en el texto y llega al borde derecho.
         if not bottom then
-            bb:paintRect(x + margin + pad, y + h - px(1), w - 2 * margin - 2 * pad, max(1, px(1)), Color8(LINE))
+            bb:paintRect(x + margin + pad, y + h - px(1), w - 2 * margin - pad, max(1, px(1)), Color8(LINE))
         end
         if self.acc then
             local as = self.acc:getSize()

@@ -153,23 +153,27 @@ end
 -- diferencia da la opacidad. Sirve para iconos blancos sobre vidrio.
 function M.stamp(bb, BlitBuffer, x0, y0, w, h, gray, draw)
     local tmp = BlitBuffer.new(w, h, BlitBuffer.TYPE_BB8)
-    tmp:fill(BlitBuffer.Color8(0xFF))
-    draw(tmp)
     local dark = BlitBuffer.new(w, h, BlitBuffer.TYPE_BB8)
-    dark:fill(BlitBuffer.Color8(0x00))
-    draw(dark)
-    for j = 0, h - 1 do
-        for i = 0, w - 1 do
-            local x, y = x0 + i, y0 + j
-            local cov = clamp(1 - (get(tmp, i, j) - get(dark, i, j)) / 255, 0, 1)
-            if cov > 0 and x >= 0 and y >= 0 and x < bb:getWidth() and y < bb:getHeight() then
-                local base = get(bb, x, y)
-                bb:setPixel(x, y, BlitBuffer.Color8(floor(base + (gray - base) * cov + 0.5)))
+    local ok, err = pcall(function()
+        tmp:fill(BlitBuffer.Color8(0xFF))
+        draw(tmp)
+        dark:fill(BlitBuffer.Color8(0x00))
+        draw(dark)
+        local bw, bh = bb:getWidth(), bb:getHeight()
+        for j = 0, h - 1 do
+            for i = 0, w - 1 do
+                local x, y = x0 + i, y0 + j
+                local cov = clamp(1 - (get(tmp, i, j) - get(dark, i, j)) / 255, 0, 1)
+                if cov > 0 and x >= 0 and y >= 0 and x < bw and y < bh then
+                    local base = get(bb, x, y)
+                    bb:setPixel(x, y, BlitBuffer.Color8(floor(base + (gray - base) * cov + 0.5)))
+                end
             end
         end
-    end
+    end)
     if tmp.free then tmp:free() end
     if dark.free then dark:free() end
+    if not ok then error(err) end
 end
 
 -- Igual que stamp, pero la cobertura del dibujo se calcula una sola vez por
@@ -235,28 +239,31 @@ function M.stampCached(bb, BlitBuffer, x0, y0, w, h, gray, key, draw)
         list = load_disk(id)
         if not list then
             local tmp = BlitBuffer.new(w, h, BlitBuffer.TYPE_BB8)
-            tmp:fill(BlitBuffer.Color8(0xFF))
-            draw(tmp)
             local dark = BlitBuffer.new(w, h, BlitBuffer.TYPE_BB8)
-            dark:fill(BlitBuffer.Color8(0x00))
-            draw(dark)
             local xs, ys, cv, n = {}, {}, {}, 0
-            local rt, st = M.raw(tmp)
-            local rd, sd = M.raw(dark)
-            for j = 0, h - 1 do
-                for i = 0, w - 1 do
-                    local a, b
-                    if rt and rd then a, b = rt[j * st + i], rd[j * sd + i] else a, b = get(tmp, i, j), get(dark, i, j) end
-                    local cov = 1 - (a - b) / 255
-                    cov = cov < 0 and 0 or (cov > 1 and 1 or cov)
-                    if cov > 0 then
-                        n = n + 1
-                        xs[n], ys[n], cv[n] = i, j, floor(cov * 255 + 0.5)
+            local ok, err = pcall(function()
+                tmp:fill(BlitBuffer.Color8(0xFF))
+                draw(tmp)
+                dark:fill(BlitBuffer.Color8(0x00))
+                draw(dark)
+                local rt, st = M.raw(tmp)
+                local rd, sd = M.raw(dark)
+                for j = 0, h - 1 do
+                    for i = 0, w - 1 do
+                        local a, b
+                        if rt and rd then a, b = rt[j * st + i], rd[j * sd + i] else a, b = get(tmp, i, j), get(dark, i, j) end
+                        local cov = 1 - (a - b) / 255
+                        cov = cov < 0 and 0 or (cov > 1 and 1 or cov)
+                        if cov > 0 then
+                            n = n + 1
+                            xs[n], ys[n], cv[n] = i, j, floor(cov * 255 + 0.5)
+                        end
                     end
                 end
-            end
+            end)
             if tmp.free then tmp:free() end
             if dark.free then dark:free() end
+            if not ok then error(err) end
             list = { n = n, xs = ffi.new("uint16_t[?]", n), ys = ffi.new("uint16_t[?]", n), cv = ffi.new("uint8_t[?]", n) }
             for k = 1, n do list.xs[k - 1], list.ys[k - 1], list.cv[k - 1] = xs[k], ys[k], cv[k] end
             save_disk(id, list)

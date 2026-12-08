@@ -64,7 +64,7 @@ function L:icon(bb, name, cx, cy, w, h, gray)
         self:image(target, { file = file, width = pw, height = ph, alpha = true }, tx, ty)
     end
     if gray and gray > 0 then
-        require("ink/glass").stamp(bb, Blitbuffer, x, y, pw, ph, gray, function(tmp) draw(tmp, 0, 0) end)
+        require("ink/glass").stampCached(bb, Blitbuffer, x, y, pw, ph, gray, "lector:" .. name, function(tmp) draw(tmp, 0, 0) end)
     else
         draw(bb, x, y)
     end
@@ -514,9 +514,7 @@ function M.show(ui, plugin_dir, view, data, on_closed)
         return false
     end
     M.current = res
-    UIManager:show(res)
-    -- Primero la página limpia y encima la capa.
-    UIManager:setDirty("all", "ui")
+    UIManager:show(res, "ui")
     return true
 end
 

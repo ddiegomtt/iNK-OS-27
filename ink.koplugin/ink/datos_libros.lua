@@ -55,30 +55,35 @@ function M.mangaDir()
     end
 end
 
--- Orden "natural": Tomo 2 antes que Tomo 10.
+-- Orden "natural": Tomo 2 antes que Tomo 10 (sin %d para evitar desbordamiento
+-- de enteros de 32 bits en Kindles ARM con ISBNs o fechas largas).
 local function natural(s)
-    return (s:lower():gsub("%d+", function(n) return string.format("%010d", tonumber(n)) end))
+    return (s:lower():gsub("%d+", function(n)
+        return #n < 12 and (string.rep("0", 12 - #n) .. n) or n
+    end))
 end
 M.natural = natural
 
 -- Contenido de una carpeta: { {path, name, dir, size, mtime} }, sin ocultos ni .sdr.
 function M.list(dir)
-    local items = {}
+    local items, keys = {}, {}
     try("leer carpeta", function()
         for name in lfs().dir(dir) do
             if name:sub(1, 1) ~= "." and not name:match("%.sdr$") then
                 local path = dir:gsub("/+$", "") .. "/" .. name
                 local a = attr(path)
                 if a and (a.mode == "file" or a.mode == "directory") then
-                    items[#items + 1] = { path = path, name = name, dir = a.mode == "directory",
+                    local it = { path = path, name = name, dir = a.mode == "directory",
                         size = a.size or 0, mtime = a.modification or 0 }
+                    items[#items + 1] = it
+                    keys[it] = natural(name)
                 end
             end
         end
     end)
     table.sort(items, function(a, b)
         if a.dir ~= b.dir then return a.dir end
-        return natural(a.name) < natural(b.name)
+        return keys[a] < keys[b]
     end)
     return items
 end
@@ -282,6 +287,7 @@ function M.toggleFavorite(file)
     local rc, favorites = collections()
     if rc:isFileInCollection(file, favorites) then
         rc:removeItem(file, favorites)
+        rc:write({ [favorites] = true })
         return false
     end
     rc:addItem(file, favorites)
@@ -375,7 +381,7 @@ function M.dateText(t) return os.date("%d-%m-%y", t) end
 
 -- Portadas ya recortadas al tamaño en que se dibujan. false = no tiene.
 local cache, order = {}, {}
-local LIMIT = 120
+local LIMIT = 48
 
 function M.coverKey(file, w, h) return file .. "|" .. w .. "x" .. h end
 
@@ -403,6 +409,7 @@ local function coverPath(key)
 end
 
 local function readDiskCover(BB, key, w, h)
+    local bb
     local ok, out = pcall(function()
         local _, path = coverPath(key)
         local f = path and io.open(path, "rb")
@@ -410,10 +417,18 @@ local function readDiskCover(BB, key, w, h)
         local data = f:read("*a")
         f:close()
         if #data ~= w * h then return nil end
-        local bb = BB.new(w, h, BB.TYPE_BB8)
+        bb = BB.new(w, h, BB.TYPE_BB8)
+        if tonumber(bb.stride) ~= w then
+            bb:free()
+            bb = nil
+            return nil
+        end
         require("ffi").copy(bb.data, data, w * h)
-        return bb
+        local res = bb
+        bb = nil
+        return res
     end)
+    if bb then pcall(bb.free, bb) end
     return ok and out or nil
 end
 
@@ -454,14 +469,21 @@ function M.loadCover(BB, file, w, h)
     try("portada", function()
         local source, why = require("ink/datos_inicio").cover(file)
         if not source then pending = why == "pending" return end
-        local k = math.max(w / source:getWidth(), h / source:getHeight())
-        local sw, sh = math.max(w, math.floor(source:getWidth() * k + 0.5)),
-            math.max(h, math.floor(source:getHeight() * k + 0.5))
-        local scaled = source:scale(sw, sh)
-        local out = BB.new(w, h, BB.TYPE_BB8)
-        out:blitFrom(scaled, 0, 0, math.floor((sw - w) / 2), math.floor((sh - h) / 2), w, h)
-        scaled:free()
-        source:free()
+        local scaled, out
+        local ok_s, err_s = pcall(function()
+            local k = math.max(w / source:getWidth(), h / source:getHeight())
+            local sw, sh = math.max(w, math.floor(source:getWidth() * k + 0.5)),
+                math.max(h, math.floor(source:getHeight() * k + 0.5))
+            scaled = source:scale(sw, sh)
+            out = BB.new(w, h, BB.TYPE_BB8)
+            out:blitFrom(scaled, 0, 0, math.floor((sw - w) / 2), math.floor((sh - h) / 2), w, h)
+        end)
+        if scaled then pcall(scaled.free, scaled) end
+        pcall(source.free, source)
+        if not ok_s then
+            if out then pcall(out.free, out) end
+            error(err_s)
+        end
         result = out
         writeDiskCover(dkey, out, w, h)
     end)

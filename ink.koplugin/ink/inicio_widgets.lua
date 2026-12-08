@@ -267,12 +267,15 @@ function Home:paintWidgets(bb)
     if self.editing then
         self:paintEditPills(bb)
     end
-    -- Puntos de página.
+    -- Puntos de página (cápsula flotante con separación limpia sobre el Dock).
     local dots = M.count() + 1  -- el inicio y los widgets
     local width = 17 * dots + 13
-    p:box(bb, 316 - width / 2, 690, width, 28, 14, 0xF2)
+    p:box(bb, 316 - width / 2, 682, width, 28, 14, self.dark and 0x2C or 0xF2)
     for i = 1, dots do
-        C.disc(bb, p:x(316 + (i - (dots + 1) / 2) * 17), p:px(704), p:px(4), i - 1 == self.page and 0x11 or 0xAA)
+        local dist = math.abs((i - 1) - (self.page or 0))
+        local rdot = (dots > 5 and dist >= 3) and 2.5 or 4
+        C.disc(bb, p:x(316 + (i - (dots + 1) / 2) * 17), p:px(696), p:px(rdot),
+            i - 1 == self.page and (self.dark and 0xFF or 0x11) or (self.dark and 0x66 or 0xAA))
     end
 end
 
@@ -312,7 +315,12 @@ function Home:prefetch(n)
     local keep, page = grab(self), self.page
     self.base, self.clock_back, self.page = nil, nil, n
     local ok, err = pcall(self.compose, self)
-    if ok then self.saved[n] = grab(self) else logger.warn("ink inicio: página", n, err) end
+    if ok then
+        self.saved[n] = grab(self)
+    else
+        discard(grab(self))
+        logger.warn("ink inicio: página", n, err)
+    end
     put(self, keep)
     self.page = page
 end

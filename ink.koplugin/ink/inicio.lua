@@ -196,22 +196,24 @@ function Home:hit(list, x, y, w, h, fn)
     list[#list + 1] = { x = x, y = y, w = w, h = h, fn = fn }
 end
 
--- Vidrio sin transparencia: relleno opaco con degradado y borde finísimo (blanco
--- arriba, negro a los lados). Ver Lienzo.panel.
+-- Vidrio sin transparencia (iOS 27 Liquid Glass en grises): relleno opaco con
+-- degradado vertical sutil y borde direccional suave (especular blanco arriba,
+-- bisel gris medio a los lados, sin contornos negros duros). Ver Lienzo.panel.
 function Home:panel(bb, x, y, w, h, r, card, win)
     local dark = self.dark
     local o
     if dark then
-        o = { top = card and 0x24 or 0x36, bot = card and 0x18 or 0x22, hi = 0xE0, side = 0x00, low = 0x50 }
+        o = { top = card and 0x26 or 0x34, bot = card and 0x1A or 0x24, hi = 0x88, side = 0x48, low = 0x58 }
     else
-        o = { top = card and 0xFF or 0xFA, bot = card and 0xF2 or 0xEA, hi = 0xFF, side = 0x26, low = 0x9A }
+        o = { top = card and 0xFF or 0xFA, bot = card and 0xF3 or 0xEC, hi = 0xFF, side = 0x98, low = 0xBA }
     end
     o.bw = max(2, floor(self:px(0.8)))
     if win then
-        -- Ventanas: borde finísimo, blanco arriba y abajo y negro a los lados,
-        -- con degradado en las esquinas.
-        o.hi, o.low, o.side = dark and 0xE0 or 0xFF, dark and 0xE0 or 0xFF, dark and 0x00 or 0x11
-        o.bw = max(1, floor(self:px(0.6)))
+        -- Ventanas/hojas flotantes: borde especular blanco arriba/abajo y bisel lateral suave.
+        o.hi = dark and 0x88 or 0xFF
+        o.low = dark and 0x66 or 0xF2
+        o.side = dark and 0x44 or 0x8E
+        o.bw = max(1, floor(self:px(0.8)))
     end
     C.panel(bb, x, y, w, h, r, o)
 end
@@ -233,6 +235,11 @@ end
 -- El fondo y su versión desenfocada (ya calculada) se guardan en memoria: al
 -- reabrir o cambiar el tamaño de los iconos no se vuelven a leer.
 local walls = {}
+
+function M.releaseCache()
+    if walls.wall and walls.wall.free then walls.wall:free() end
+    walls = {}
+end
 
 function Home:loadWall()
     local t = self:theme()
@@ -361,7 +368,7 @@ function Home:paintDock(bb, no_search)
     local pw, ph = tw + self:px(16 + 14 + 6 + 16), self:px(32)
     local px, py = floor((self.W - pw) / 2), self:fromBottom(146)
     if not no_search then
-    C.rrect(bb, px, py, pw, ph, ph / 2, { fill = t.pill, line = t.pill_edge, bw = max(2, self:px(1.5)) })
+    C.rrect(bb, px, py, pw, ph, ph / 2, { fill = t.pill, line = self.dark and 0x66 or 0xB8, bw = max(1, self:px(1)) })
     local lx, ly, d = px + self:px(16), py + self:px(9), self:px(14)
     local k = d / 24
     C.arc(bb, lx + 11 * k, ly + 11 * k, 7 * k, 3 * k, 0, 360, t.ink)
@@ -371,10 +378,10 @@ function Home:paintDock(bb, no_search)
         function() self:go("search") end)
     end
 
-    -- Dock de vidrio
+    -- Dock de vidrio (radio 26pt concéntrico con iconos de 56pt + margen 12pt)
     local dw, dh = self:px(296), self:px(80)
     local dx, dy = floor((self.W - dw) / 2), self:fromBottom(100)
-    self:glass(bb, dx, dy, dw, dh, self:px(28))
+    self:glass(bb, dx, dy, dw, dh, self:px(26))
     for i, app in ipairs({ { "libros", "library" }, { "archivos", "files" }, { "manga", "manga" },
             { "ajustes", "settings" } }) do
         local ix = dx + self:px(12 + (i - 1) * 72)
@@ -391,13 +398,9 @@ function Home:paintMoreButton(bb)
     self:hit(self.hits, 0, 0, self:px(100), self:px(66), function() self:setOverlay("menu") end)
 end
 
--- El recolector de Lua deja crecer el montón al doble antes de limpiar, y los
--- búferes de imagen viven fuera de él: tras armar una pantalla se limpia a mano
--- para que la memoria no se acumule mientras el Kindle está quieto en el inicio.
+-- Libera memoria Lua sin alterar el setpause global del proceso KOReader.
 function Home:reclaim()
-    pcall(collectgarbage, "setpause", 110)
-    collectgarbage()
-    collectgarbage()
+    collectgarbage("step", 200)
 end
 
 function Home:compose()
@@ -471,8 +474,6 @@ end
 
 function Home:drawClock(bb)
     if self.editing then return end
-    self.beats = (self.beats or 0) + 1
-    if self.beats % 5 == 0 then collectgarbage() end
     local t = self:theme()
     bb:blitFrom(self.clock_back, self.clock_x, self.clock_y + self:px(self.clock_dy or 0), 0, 0, self.clock_back:getWidth(), self.clock_back:getHeight())
     local pct, wifi = status()
@@ -495,8 +496,11 @@ function Home:drawClock(bb)
                 sum, n = sum + self.clock_back:getPixel(i, j):getColor8().a, n + 1
             end
         end
-        if sum / n < 128 then ink, track = 0xFF, 0x77 else ink, track = 0x00, 0x77 end
-        if sum / n > 190 then track = 0x99 end
+        if n > 0 then
+            local avg = sum / n
+            if avg < 128 then ink, track = 0xFF, 0x77 else ink, track = 0x00, 0x77 end
+            if avg > 190 then track = 0x99 end
+        end
     end
     local charging = false
     pcall(function()
@@ -537,8 +541,9 @@ function Home:drawClock(bb)
         if pct then C.arc(bb, cx, cy, 18.833 * k, 3 * k, 150, 240 * max(0, min(100, pct)) / 100, ink) end
     end
     local gw, gh = floor(18 * k + 0.5), floor((wifi and 13.333 or 14) * k + 0.5)
-    pcall(Glass.stamp, bb, Blitbuffer, floor(cx - gw / 2), floor(y + 13.667 * k), gw, gh, ink, function(tmp)
-        local icon = ImageWidget:new{ file = self.plugin_dir .. "iconos/estado/" .. (wifi and "ios_wifi.svg" or "ios_wifi_off.svg"),
+    local wname = wifi and "ios_wifi.svg" or "ios_wifi_off.svg"
+    pcall(Glass.stampCached, bb, Blitbuffer, floor(cx - gw / 2), floor(y + 13.667 * k), gw, gh, ink, "status:" .. wname, function(tmp)
+        local icon = ImageWidget:new{ file = self.plugin_dir .. "iconos/estado/" .. wname,
             width = gw, height = gh, alpha = true, original_in_nightmode = false }
         icon:paintTo(tmp, 0, 0)
         icon:free()
@@ -616,26 +621,7 @@ function Home:paintMenu(bb)
     end
 end
 
--- Hoja "Personalizar" de iOS: a la derecha, los cuadrados chico y grande; el
--- relleno es el elegido. Se queda abierta para ver el cambio detrás.
-function Home:paintPersonalize(bb)
-    local t = self:theme()
-    local x, w, h = self:x(12), self:px(608), self:px(80)
-    local y = self.H - h - self:px(12)
-    self:glassOverContent(bb, x, y, w, h, self:px(38), 0.84)
-    self.menu_box = { x = x, y = y, w = w, h = h }
-    C.rrect(bb, x + floor(w / 2) - self:px(20), y + self:px(8), self:px(40), self:px(5), self:px(2.5), { fill = t.soft })
-    local mid = y + self:px(46)
-    self:text(bb, "Personalizar", x + floor(w / 2), mid, 20, { weight = "SemiBold", align = "center" })
-    local function square(sx, side, filled, big)
-        local d, r = self:px(side), self:px(side * 0.3)
-        C.rrect(bb, sx, mid + self:px(13) - d, d, d, r,
-            filled and { fill = t.ink } or { fill = t.glass, line = t.ink, bw = max(2, self:px(2)) })
-        self:hit(self.over_hits, sx - self:px(5), y, d + self:px(10), h, function() self:setBigIcons(big) end)
-    end
-    square(x + w - self:px(80), 16, not self.big, false)
-    square(x + w - self:px(54), 26, self.big, true)
-end
+-- (paintPersonalize se define en ink/inicio_editar.lua)
 
 function Home:setBigIcons(big)
     if self.big == big then return end

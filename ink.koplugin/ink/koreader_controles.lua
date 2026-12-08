@@ -141,14 +141,16 @@ function M.install(c, expect)
     function Segmented:paintTo(bb, x, y)
         self.dimen.x, self.dimen.y = x, y
         local w, h, n = self.width, self.height, #self.options
-        bb:paintRoundedRect(x, y, w, h, BB.Color8(0xD4), math.floor(h / 2))
+        bb:paintRoundedRect(x, y, w, h, BB.Color8(0xE2), math.floor(h / 2))
         local seg = math.floor((w - 2 * px(2)) / n)
+        local r_in = math.floor((h - 2 * px(2)) / 2)
         for i, name in ipairs(self.options) do
             local sx, on = x + px(2) + (i - 1) * seg, i == self.selected
             if on then
-                bb:paintRoundedRect(sx, y + px(2), seg, h - 2 * px(2), BB.COLOR_WHITE, math.floor((h - 2 * px(2)) / 2))
-                bb:paintBorder(sx, y + px(2), seg, h - 2 * px(2), math.max(1, px(1)), BB.Color8(0x11),
-                    math.floor((h - 2 * px(2)) / 2))
+                -- Píldora activa elevada (iOS 27 Segmented Control): sin borde negro duro.
+                bb:paintRoundedRect(sx, y + px(3), seg, h - 2 * px(2), BB.Color8(0xCC), r_in)
+                bb:paintRoundedRect(sx, y + px(2), seg, h - 2 * px(2), BB.COLOR_WHITE, r_in)
+                bb:paintBorder(sx, y + px(2), seg, h - 2 * px(2), math.max(1, px(1)), BB.Color8(0xC8), r_in)
             end
             local tw = TextWidget:new{ text = name, face = Font:getFace("cfont", 17), bold = on,
                 fgcolor = BB.COLOR_BLACK }
@@ -193,27 +195,30 @@ function M.install(c, expect)
             local frame = self.dialog_frame
             frame.radius, frame.bordersize = pt(38), math.max(1, px(1))
             frame.color, frame.background = BB.COLOR_WHITE, BB.COLOR_WHITE
-            -- Borde finísimo: blanco arriba y abajo, negro a izquierda y derecha.
+            -- Borde suave estilo Liquid Glass iOS 27: especular blanco arriba/abajo,
+            -- bisel gris medio a izquierda y derecha.
             if not frame._ink_sides then
                 frame._ink_sides = true
                 local paint = frame.paintTo
+                local side_c = BB.Color8(0x96)
                 frame.paintTo = function(f, bb, x, y)
                     paint(f, bb, x, y)
                     local size, bw = f:getSize(), math.max(1, px(1))
                     local r = f.radius or 0
-                    bb:paintRect(x, y + r, bw, size.h - 2 * r, BB.COLOR_BLACK)
-                    bb:paintRect(x + size.w - bw, y + r, bw, size.h - 2 * r, BB.COLOR_BLACK)
-                    -- Esquinas: del blanco al negro, difuminado según hacia dónde mira el borde.
+                    bb:paintRect(x, y + r, bw, size.h - 2 * r, side_c)
+                    bb:paintRect(x + size.w - bw, y + r, bw, size.h - 2 * r, side_c)
                     for _, corner in ipairs({ { 0, 0, -1 }, { size.w - r, 0, -1 }, { 0, size.h - r, 1 }, { size.w - r, size.h - r, 1 } }) do
                         local cx = corner[1] + (corner[1] == 0 and r or 0)
                         local cy = corner[2] + (corner[3] < 0 and r or 0)
                         for j = 0, r - 1 do
+                            local dy = corner[2] + j + 0.5 - cy
+                            local dy2 = dy * dy
                             for i = 0, r - 1 do
-                                local dx, dy = corner[1] + i + 0.5 - cx, corner[2] + j + 0.5 - cy
-                                local d = math.sqrt(dx * dx + dy * dy)
+                                local dx = corner[1] + i + 0.5 - cx
+                                local d = math.sqrt(dx * dx + dy2)
                                 if d > r - bw - 0.5 and d < r + 0.5 then
-                                    local k = math.abs(dy / d)           -- 1 = arriba/abajo (blanco), 0 = lado (negro)
-                                    local v = math.floor(0x11 + (0xFF - 0x11) * k * k + 0.5)
+                                    local k = math.abs(dy / d)
+                                    local v = math.floor(0x96 + (0xFF - 0x96) * k * k + 0.5)
                                     bb:paintRect(x + corner[1] + i, y + corner[2] + j, 1, 1, BB.Color8(v))
                                 end
                             end
@@ -236,8 +241,8 @@ function M.install(c, expect)
         return res
     end
 
+    local Lienzo = require("ink/lienzo").new(BB)
     local function lens(bb, x, y, d)
-        local Lienzo = require("ink/lienzo").new(BB)
         local k = d / 24
         Lienzo.arc(bb, x + 11 * k, y + 11 * k, 7 * k, 2.5 * k, 0, 360, 0x66)
         Lienzo.stroke(bb, { { x + 16 * k, y + 16 * k }, { x + 21 * k, y + 21 * k } }, 2.5 * k, 0x66)
@@ -302,9 +307,8 @@ function M.install(c, expect)
     local ConfirmBox = c.require("ui/widget/confirmbox")
     if c.theme.radius > 0 then ConfirmBox.padding = px(16) end
 
-    -- Teclado como el de iOS (lienzo, «Teclado»): fondo gris, teclas blancas con
-    -- borde marcado, las de función e intro en gris más oscuro. Las teclas y lo
-    -- que hacen siguen siendo los de KOReader.
+    -- Teclado estilo iOS 27 (Keyboards/iPhone.pdf): fondo claro suave, teclas
+    -- más redondeadas sin bordes oscuros duros, y tecla Intro prominente en negro.
     pcall(function()
     local VirtualKeyboard = c.require("ui/widget/virtualkeyboard")
     expect(VirtualKeyboard, "addKeys", "function", "VirtualKeyboard")
@@ -315,21 +319,34 @@ function M.install(c, expect)
             or (kb.symbolmode_keys or {})[l] ~= nil or (kb.utf8mode_keys or {})[l] ~= nil
             or (kb.umlautmode_keys or {})[l] ~= nil
     end
+    local function setKeyFg(widget, color)
+        if not widget then return false end
+        if widget.fgcolor ~= nil then
+            widget.fgcolor = color
+            if widget.init then pcall(widget.init, widget) end
+            return true
+        end
+        return widget[1] and setKeyFg(widget[1], color) or false
+    end
     local add_keys = VirtualKeyboard.addKeys
     function VirtualKeyboard:addKeys(...)
         local res = add_keys(self, ...)
         if c.theme.radius == 0 then return res end
         local panel = self[1] and self[1][1]
-        if panel then panel.background, panel.color = BB.Color8(0xD2), BB.Color8(0x99) end
+        if panel then panel.background, panel.color = BB.Color8(0xDC), BB.Color8(0xBC) end
         for _, row in ipairs(self.layout or {}) do
             for _, key in ipairs(row) do
                 local f = key[1]
                 if f then
                     local active = f.background ~= BB.COLOR_WHITE
-                    f.radius = pt(8)
-                    f.color = BB.Color8(0x80)
-                    if (key.key == "\n" or functional(self, key)) and not active then
-                        f.background = BB.Color8(0xA8)
+                    f.radius = pt(10)
+                    f.color = BB.Color8(0xB8)
+                    if key.key == "\n" and not active and setKeyFg(f[1], BB.COLOR_WHITE) then
+                        f.background = BB.Color8(0x11)
+                        f.color = BB.Color8(0x11)
+                    elseif (key.key == "\n" or functional(self, key)) and not active then
+                        f.background = BB.Color8(0xBE)
+                        f.color = BB.Color8(0xAA)
                     else
                         f.background = BB.COLOR_WHITE
                     end

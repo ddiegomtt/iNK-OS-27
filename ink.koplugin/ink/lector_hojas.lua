@@ -22,7 +22,7 @@ function L:sheet(bb, o)
     self.hits = { { x = 0, y = 0, w = self.W, h = self.H, fn = function() self:back() end } }
     self:zone(10, top, 612, 830 - top, function() end)
     self.swipe = function(dir) if dir == "south" then self:back() end end
-    if not o.no_grabber then self:box(bb, 294, top + 8, 44, 5, 2.5, 0xBB) end
+    if not o.no_grabber then self:box(bb, 287, top + 6, 58, 4, 2, 0xC4) end
     local y = o.close_y or (top + 28)
     self:button(bb, o.close_x or 29, y, 44, "cerrar", function() self:back() end)
     self:label(bb, o.title, 316, y + 22, 17, { weight = "Bold", align = "center", max = 420 })
@@ -398,6 +398,22 @@ function L:draw_miniaturas(bb, data, entry)
     end
     if not data.at then data.at = ceil(page / 9) end
     local from, to, _, prev, next_ = self:paging(data, total, 9)
+    -- Libera miniaturas fuera de la página visible para no acumular BlitBuffers.
+    for k, tile_bb in pairs(data.tiles) do
+        if k < from or k > to then
+            if tile_bb and tile_bb.free then tile_bb:free() end
+            data.tiles[k] = nil
+            data.asked[k] = nil
+        end
+    end
+    local function scheduleThumbRedraw()
+        if data._redraw_scheduled or data.gone or self.closed then return end
+        data._redraw_scheduled = true
+        UIManager:scheduleIn(0.15, function()
+            data._redraw_scheduled = false
+            if not data.gone and not self.closed then self:redraw("ui") end
+        end)
+    end
     for n = from, to do
         local col, row = (n - from) % 3, floor((n - from) / 3)
         local x, y = 47 + col * 191, 130 + row * 204
@@ -413,9 +429,10 @@ function L:draw_miniaturas(bb, data, entry)
             pcall(function()
                 self.ui.thumbnail:getPageThumbnail(n, self:px(140), self:px(156), "ink", function(tile)
                     if data.gone or self.closed or not tile or not tile.bb then return end
+                    if n < from or n > to then return end
                     if data.tiles[n] then data.tiles[n]:free() end
                     data.tiles[n] = tile.bb:copy()
-                    if not sync then self:redraw("ui") end
+                    if not sync then scheduleThumbRedraw() end
                 end)
             end)
             sync = false

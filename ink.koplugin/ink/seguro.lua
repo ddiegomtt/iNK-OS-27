@@ -13,11 +13,11 @@
 local M = {}
 
 M.GRACE = 600       -- segundos: más que esto en marcha, no cuenta como fallo
-M.BEAT = 30
+M.BEAT = 60
 M.ACTION = 35       -- segundos tras una pulsación en que un cierre cuenta como "tras una acción"
-M.THROTTLE = 2
+M.THROTTLE = 30
 
-local state = { path = nil, rec = nil }
+local state = { path = nil, rec = nil, ui = nil, tick = nil, now_fn = nil }
 
 local function load(path)
     local f = loadfile(path)
@@ -72,11 +72,13 @@ function M.beat(now)
     save(state.path, state.rec)
 end
 
--- Una pulsación: se guarda ya (limitado) para que, si la acción cierra
--- KOReader, el siguiente arranque lo sepa.
+-- Una pulsación: se guarda solo durante la ventana de gracia (y limitado)
+-- para evitar escrituras constantes a la memoria flash del lector.
 function M.input(now)
     local rec = state.rec
-    if not rec or (rec.last_input and now - rec.last_input < M.THROTTLE and not rec.clean) then return end
+    if not rec then return end
+    if rec.started and (now - rec.started) >= M.GRACE and not rec.clean then return end
+    if rec.last_input and now - rec.last_input < M.THROTTLE and not rec.clean then return end
     rec.alive, rec.last_input, rec.clean = now, now, false
     save(state.path, rec)
 end
@@ -85,6 +87,19 @@ function M.clean()
     if not state.rec then return end
     state.rec.clean = true
     save(state.path, state.rec)
+end
+
+function M.pause()
+    if state.ui and state.tick then pcall(state.ui.unschedule, state.ui, state.tick) end
+    M.clean()
+end
+
+function M.resume(now)
+    M.beat(now)
+    if state.ui and state.tick then
+        pcall(state.ui.unschedule, state.ui, state.tick)
+        pcall(state.ui.scheduleIn, state.ui, M.BEAT, state.tick)
+    end
 end
 
 -- El usuario pide volver a probar el tema.
@@ -97,20 +112,38 @@ end
 function M.watch(UIManager, now_fn)
     if state.watching then return end
     state.watching = true
+    state.ui = UIManager
+    state.now_fn = now_fn
     local quit = UIManager.quit
     UIManager.quit = function(self, ...)
-        pcall(M.clean)
+        pcall(M.pause)
         return quit(self, ...)
     end
     local send = UIManager.sendEvent
     UIManager.sendEvent = function(self, event, ...)
-        if type(event) == "table" and (event.handler == "onGesture" or event.handler == "onKeyPress") then pcall(M.input, now_fn()) end
+        if type(event) == "table" and (event.handler == "onGesture" or event.handler == "onKeyPress") then
+            local rec = state.rec
+            if rec then
+                local now = now_fn()
+                if not rec.started or (now - rec.started) < M.GRACE or rec.clean then
+                    pcall(M.input, now)
+                end
+            end
+        end
         return send(self, event, ...)
     end
     local function tick()
-        pcall(M.beat, now_fn())
+        local now = now_fn()
+        local rec = state.rec
+        if rec and rec.started and (now - rec.started) >= M.GRACE and not rec.clean then
+            -- Pasada la ventana de gracia, basta una última marca y detener el latido.
+            pcall(M.beat, now)
+            return
+        end
+        pcall(M.beat, now)
         UIManager:scheduleIn(M.BEAT, tick)
     end
+    state.tick = tick
     UIManager:scheduleIn(M.BEAT, tick)
 end
 

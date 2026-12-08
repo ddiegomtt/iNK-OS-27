@@ -128,6 +128,25 @@ local function off() return state.safe ~= nil or not (state.applied and state.ap
 
 local home_started = false  -- una vez por arranque
 local from_book = false     -- se acaba de cerrar un libro
+local global_init = false   -- registro único de hooks/acciones globales
+local charge_timers = {}    -- temporizadores activos tras conectar/desconectar USB
+
+-- Libera BlitBuffers grandes del inicio, centro de control y portadas cuando se
+-- entra a leer o se suspende el dispositivo (recupera 15–35 MB de RAM nativa).
+local function releaseHeavyCaches()
+    pcall(function()
+        local inicio = package.loaded["ink/inicio"]
+        if inicio and inicio.releaseCache then inicio.releaseCache() end
+    end)
+    pcall(function()
+        local control = package.loaded["ink/control"]
+        if control and control.releaseCache then control.releaseCache() end
+    end)
+    pcall(function()
+        local datos = package.loaded["ink/datos_libros"]
+        if datos and datos.forgetCovers then datos.forgetCovers() end
+    end)
+end
 
 local Ink = WidgetContainer:extend{
     name = "ink",
@@ -230,14 +249,15 @@ local function chapters(step, ...)
 end
 
 function Ink:onReaderReady()
+    releaseHeavyCaches()
     reader("attach", self.ui)
     chapters("ready", self.ui, PLUGIN_DIR)
 end
 
 -- Aviso de batería baja: una vez, y otra solo después de haber cargado.
-local function battery()
+local function battery(force)
     if off() then return end
-    local ok, err = pcall(function() require("ink/bateria").check() end)
+    local ok, err = pcall(function() require("ink/bateria").check(force) end)
     if not ok then logger.err("iNK batería:", err) end
 end
 
@@ -287,10 +307,15 @@ local function chargeChanged()
     end
     repaint()
     -- El Kindle tarda unos segundos en informar el estado real de la carga, así
-    -- que se vuelve a pintar un par de veces para no quedar con el icono viejo.
+    -- que se vuelve a pintar un par de veces sin acumular temporizadores previos.
     pcall(function()
         local UIManager = require("ui/uimanager")
-        for _, secs in ipairs({ 2, 5, 12 }) do UIManager:scheduleIn(secs, repaint) end
+        for _, fn in ipairs(charge_timers) do UIManager:unschedule(fn) end
+        charge_timers = {}
+        for _, secs in ipairs({ 2, 5, 12 }) do
+            charge_timers[#charge_timers + 1] = repaint
+            UIManager:scheduleIn(secs, repaint)
+        end
     end)
 end
 function Ink:onCharging() chargeChanged() end
@@ -302,14 +327,30 @@ function Ink:onSiosShowPower()
 end
 
 function Ink:init()
-    require("ink/dialogos").setup(PLUGIN_DIR)
-    pcall(require("ink/dialogos").hookOpening)
     self.ui.menu:registerToMainMenu(self)
-    wifiAuto("ensure")
-    replaceLibrary()
+    if not global_init then
+        global_init = true
+        require("ink/dialogos").setup(PLUGIN_DIR)
+        pcall(require("ink/dialogos").hookOpening)
+        wifiAuto("ensure")
+        replaceLibrary()
+        wake("start")
+        if not off() then pcall(function() require("ink/registro").start(PLUGIN_DIR) end) end
+        -- Para asignarlo a un gesto: Gestos > General.
+        pcall(function()
+            require("dispatcher"):registerAction("sios_show_home",
+                { category = "none", event = "SiosShowHome", title = "iNK: inicio nuevo", general = true })
+            require("dispatcher"):registerAction("sios_show_settings",
+                { category = "none", event = "SiosShowSettings", title = "iNK: Ajustes", general = true })
+            require("dispatcher"):registerAction("sios_show_books",
+                { category = "none", event = "SiosShowBooks", title = "iNK: Libros", general = true })
+            require("dispatcher"):registerAction("sios_show_power",
+                { category = "none", event = "SiosShowPower", title = "iNK: Apagar y salir", general = true })
+            require("dispatcher"):registerAction("sios_show_files",
+                { category = "none", event = "SiosShowFiles", title = "iNK: Archivos", general = true })
+        end)
+    end
     if not off() then pcall(function() require("ink/comics").attach(self.ui) end) end
-    wake("start")
-    if not off() then pcall(function() require("ink/registro").start(PLUGIN_DIR) end) end
     if self.ui.document then
         reader("prepare", self.ui)
         chapters("install", PLUGIN_DIR)
@@ -323,20 +364,6 @@ function Ink:init()
         home_started, from_book = true, false
         bootHome(self.ui)
     end
-
-    -- Para asignarlo a un gesto: Gestos > General.
-    pcall(function()
-        require("dispatcher"):registerAction("sios_show_home",
-            { category = "none", event = "SiosShowHome", title = "iNK: inicio nuevo", general = true })
-        require("dispatcher"):registerAction("sios_show_settings",
-            { category = "none", event = "SiosShowSettings", title = "iNK: Ajustes", general = true })
-        require("dispatcher"):registerAction("sios_show_books",
-            { category = "none", event = "SiosShowBooks", title = "iNK: Libros", general = true })
-        require("dispatcher"):registerAction("sios_show_power",
-            { category = "none", event = "SiosShowPower", title = "iNK: Apagar y salir", general = true })
-        require("dispatcher"):registerAction("sios_show_files",
-            { category = "none", event = "SiosShowFiles", title = "iNK: Archivos", general = true })
-    end)
 
     if state.safe and not state.safe_shown then
         state.safe_shown = true
@@ -381,17 +408,18 @@ end
 function Ink:onSuspend()
     emergency()
     pcall(function() local r = require("ink/registro") r.event("reposo") r.stop() end)
-    pcall(require("ink/seguro").clean)
+    pcall(require("ink/seguro").pause)
     wake("cancel")
     wifiAuto("stop")
+    releaseHeavyCaches()
 end
 function Ink:onResume()
     emergency()
-    pcall(require("ink/seguro").beat, os.time())
+    pcall(require("ink/seguro").resume, os.time())
     wake("wake")
     pcall(function() require("ink/registro").resume() end)
     wifiAuto("start")
-    battery()
+    battery(true)
 end
 
 -- Un solo interruptor enciende o apaga todo iNK OS 27.

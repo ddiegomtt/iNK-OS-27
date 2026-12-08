@@ -97,8 +97,9 @@ function M.download(info, dest, progress)
     local got = 0
     local ok, why = get(info.url, function()
         -- Cada intento empieza de cero: una redirección no deja restos en el archivo.
-        out:close()
-        out = io.open(dest, "wb")
+        if out then out:close() end
+        out, err = io.open(dest, "wb")
+        if not out then error("no se pudo escribir " .. tostring(dest) .. ": " .. tostring(err)) end
         got = 0
         return function(chunk)
             if chunk then
@@ -109,7 +110,7 @@ function M.download(info, dest, progress)
             return 1
         end
     end, { Accept = "application/octet-stream" })
-    out:close()
+    if out then out:close() end
     if not ok then os.remove(dest) return nil, why end
     return got
 end

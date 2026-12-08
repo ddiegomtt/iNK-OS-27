@@ -14,7 +14,10 @@ local function dither(v, x, y)
     return (q < 0 and 0 or (q > 15 and 15 or q)) * 17
 end
 
+local instances = setmetatable({}, { __mode = "k" })
+
 function M.new(BB)
+    if BB and instances[BB] then return instances[BB] end
     local C = {}
     local Color8 = BB.Color8
     local function get(bb, x, y) return bb:getPixel(x, y):getColor8().a end
@@ -287,6 +290,10 @@ function M.new(BB)
         local W, H = bb:getWidth(), bb:getHeight()
         local raw, stride = direct(bb)
         if not raw then
+            if bb.darkenRect then
+                bb:darkenRect(0, 0, W, H, clamp01(1 - k))
+                return
+            end
             for y = 0, H - 1 do
                 for x = 0, W - 1 do bb:setPixel(x, y, Color8(dither(get(bb, x, y) * k, x, y))) end
             end
@@ -304,10 +311,10 @@ function M.new(BB)
     end
 
 
-    -- Vidrio sin transparencia (iOS 27 en grises): relleno opaco con un degradado
-    -- suave de arriba a abajo y un borde finísimo: blanco arriba, negro a los
-    -- lados y gris abajo, mezclados en las esquinas. No lee lo que hay debajo,
-    -- así que cuesta casi nada y no depende del fondo.
+    -- Vidrio sin transparencia (iOS 27 Liquid Glass en 16 grises): relleno con
+    -- degradado vertical sutil y borde direccional suave (especular blanco arriba,
+    -- bisel gris medio-suave a los lados como en los SVG de Apple, sin contornos
+    -- negros duros).
     --   o.top / o.bot: gris del relleno arriba y abajo
     --   o.hi / o.side / o.low: gris del borde arriba, a los lados y abajo
     --   o.bw: grosor del borde en píxeles (2 por defecto)
@@ -315,8 +322,9 @@ function M.new(BB)
         o = o or {}
         r = max(0, min(floor(r), floor(min(w, h) / 2)))
         local bw = o.bw or 2
-        local top, bot = o.top or 0xF8, o.bot or 0xE6
-        local hi, side, low = o.hi or 0xFF, o.side or 0x22, o.low or 0x8C
+        local top, bot = o.top or 0xFA, o.bot or 0xEE
+        local hi, side, low = o.hi or 0xFF, o.side or 0x9A, o.low or 0xC4
+        local W, H = bb:getWidth(), bb:getHeight()
         local function inset(j)
             local dy
             if j < r then dy = r - j - 0.5
@@ -324,11 +332,26 @@ function M.new(BB)
             else return 0 end
             return ceil(r - sqrt(max(0, r * r - dy * dy)))
         end
-        -- Relleno (el borde se pinta encima).
-        for j = 0, h - 1 do
-            local i0 = inset(j)
-            local v = floor(top + (bot - top) * j / max(1, h - 1) + 0.5)
-            bb:paintRect(x + i0, y + j, w - 2 * i0, 1, Color8(v))
+        -- Relleno (el borde se pinta encima). Si es plano, el centro va en un solo rect.
+        if top == bot then
+            local c = Color8(top)
+            for j = 0, r - 1 do
+                local i0 = inset(j)
+                bb:paintRect(x + i0, y + j, w - 2 * i0, 1, c)
+            end
+            if h > 2 * r then
+                bb:paintRect(x, y + r, w, h - 2 * r, c)
+            end
+            for j = max(r, h - r), h - 1 do
+                local i0 = inset(j)
+                bb:paintRect(x + i0, y + j, w - 2 * i0, 1, c)
+            end
+        else
+            for j = 0, h - 1 do
+                local i0 = inset(j)
+                local v = floor(top + (bot - top) * j / max(1, h - 1) + 0.5)
+                bb:paintRect(x + i0, y + j, w - 2 * i0, 1, Color8(v))
+            end
         end
         -- Borde: tramos rectos.
         local straight = w - 2 * r
@@ -340,24 +363,34 @@ function M.new(BB)
             bb:paintRect(x, y + r, bw, h - 2 * r, Color8(side))
             bb:paintRect(x + w - bw, y + r, bw, h - 2 * r, Color8(side))
         end
-        -- Borde: esquinas, con el color según hacia dónde mira el borde.
-        for _, c in ipairs({ { 0, 0, -1 }, { w - r, 0, -1 }, { 0, h - r, 1 }, { w - r, h - r, 1 } }) do
+        -- Borde: esquinas con transición suave según la normal vertical.
+        local corners = { { 0, 0, -1 }, { w - r, 0, -1 }, { 0, h - r, 1 }, { w - r, h - r, 1 } }
+        for ci = 1, 4 do
+            local c = corners[ci]
             local cx = c[1] + (c[1] == 0 and r or 0)
             local cy = c[2] + (c[3] < 0 and r or 0)
+            local target = c[3] < 0 and hi or low
             for j = 0, r - 1 do
-                for i = 0, r - 1 do
-                    local px, py = c[1] + i, c[2] + j
-                    local dx, dy = px + 0.5 - cx, py + 0.5 - cy
-                    local d = sqrt(dx * dx + dy * dy)
-                    if d > r - bw - 0.5 and d < r + 0.5 then
-                        local ny = abs(dy / d)
-                        local edge = c[3] < 0 and (side + (hi - side) * ny) or (side + (low - side) * ny)
-                        local outer = clamp01(r - d + 0.5)
-                        local inner = clamp01(d - (r - bw) + 0.5)
-                        local cov = min(outer, inner)
-                        if cov > 0 then
-                            local under = get(bb, x + px, y + py)
-                            bb:setPixel(x + px, y + py, Color8(floor(under + (edge - under) * cov + 0.5)))
+                local py = y + c[2] + j
+                if py >= 0 and py < H then
+                    local dy = c[2] + j + 0.5 - cy
+                    local dy2 = dy * dy
+                    for i = 0, r - 1 do
+                        local px = x + c[1] + i
+                        if px >= 0 and px < W then
+                            local dx = c[1] + i + 0.5 - cx
+                            local d = sqrt(dx * dx + dy2)
+                            if d > r - bw - 0.5 and d < r + 0.5 then
+                                local ny = abs(dy / d)
+                                local edge = side + (target - side) * ny
+                                local outer = clamp01(r - d + 0.5)
+                                local inner = clamp01(d - (r - bw) + 0.5)
+                                local cov = min(outer, inner)
+                                if cov > 0 then
+                                    local under = get(bb, px, py)
+                                    bb:setPixel(px, py, Color8(floor(under + (edge - under) * cov + 0.5)))
+                                end
+                            end
                         end
                     end
                 end
@@ -365,6 +398,7 @@ function M.new(BB)
         end
     end
 
+    if BB then instances[BB] = C end
     return C
 end
 

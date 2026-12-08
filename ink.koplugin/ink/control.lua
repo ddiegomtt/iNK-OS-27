@@ -24,9 +24,9 @@ local DIM = 0x55        -- texto secundario
 -- oscuro = fondo negro, módulos grises, iconos blancos y lo activo en blanco;
 -- claro = módulos blancos, iconos negros y lo activo en negro.
 local PALETTES = {
-    light = { bg = 0x9C, mod = 0xEE, modhi = 0xFF, modedge = 0x11, btn = 0xFF, btnedge = 0x66,
+    light = { bg = 0x9C, mod = 0xEE, modhi = 0xFF, modedge = 0x96, btn = 0xFF, btnedge = 0xB8,
         ink = INK, dim = DIM, on = INK, onink = WHITE, track = 0xCC, off = 0xA0 },
-    dark = { bg = 0x0A, mod = 0x3A, modhi = 0x3A, modedge = 0x66, btn = 0x52, btnedge = 0x70,
+    dark = { bg = 0x0A, mod = 0x38, modhi = 0x7A, modedge = 0x55, btn = 0x52, btnedge = 0x6E,
         ink = 0xF4, dim = 0xA8, on = 0xF4, onink = 0x11, track = 0x66, off = 0x78 },
 }
 local function pal()
@@ -414,6 +414,10 @@ function M.install(c, expect)
     -- Sin Liquid Glass (lo normal) la capa de vidrio es siempre la misma para un
     -- mismo diseño: se arma una vez y cada apertura solo la copia.
     local flat = {}
+    function M.releaseCache()
+        if flat.bb and flat.bb.free then flat.bb:free() end
+        flat = {}
+    end
     function Center:buildBase()
         local w, h, L = self.dimen.w, self.dimen.h, self.L
         local liquid = false
@@ -621,6 +625,7 @@ function M.install(c, expect)
         for i, id in ipairs(P.circles) do self:paintCircle(bb, id, L.circles[i]) end
         for i, id in ipairs(P.capsules) do self:paintCapsule(bb, id, L.capsules[i]) end
         for i, id in ipairs(P.bottom) do self:paintCircle(bb, id, L.bottom_row[i]) end
+        self:paintStatus(bb, L.status)
     end
 
     function Center:paintTo(bb, x, y)
@@ -640,7 +645,6 @@ function M.install(c, expect)
         bb:blitFrom(self.frame, x, y, 0, 0, self.dimen.w, self.dimen.h)
         if L.bright then self:paintSlider(bb, L.bright, self.channels.bright) end
         if L.warm then self:paintSlider(bb, L.warm, self.channels.warm) end
-        self:paintStatus(bb, L.status)
     end
 
     function Center:refresh(region)
@@ -650,7 +654,7 @@ function M.install(c, expect)
     end
 
     function Center:close()
-        UIManager:close(self, require("ink/movimiento").on and "ui" or "flashui")
+        UIManager:close(self)
     end
 
     function Center:onCloseWidget()

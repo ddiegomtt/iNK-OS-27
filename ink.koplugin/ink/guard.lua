@@ -23,10 +23,24 @@ local function record(where, err)
 end
 M.record = record
 
+-- LuaJIT 2.1 admite argumentos en xpcall sin crear tablas ni clausuras en cada llamada.
+local has_vararg_xpcall = (select(2, pcall(xpcall, function(x) return x end, tostring, 42))) == 42
+
+local function finish(where, fallback, ok, ...)
+    if ok then return ... end
+    record(where, (...))
+    return fallback
+end
+
 local function pack(...) return { n = select("#", ...), ... } end
 
 -- `fn` envuelta: si falla, devuelve `fallback`.
 function M.wrap(where, fn, fallback)
+    if has_vararg_xpcall then
+        return function(...)
+            return finish(where, fallback, xpcall(fn, debug.traceback, ...))
+        end
+    end
     return function(...)
         local args = pack(...)
         local res = pack(xpcall(function() return fn(unpack(args, 1, args.n)) end, debug.traceback))

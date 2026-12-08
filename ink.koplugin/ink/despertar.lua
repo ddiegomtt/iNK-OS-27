@@ -7,8 +7,8 @@ local UIManager = require("ui/uimanager")
 
 local M = {}
 
--- Segundos después de despertar. El último deja la pantalla limpia.
-M.TIMES = { { 0.6, "ui" }, { 1.6, "ui" }, { 3, "ui" }, { 5, "ui" } }
+-- Segundos después de despertar. Dos pasadas bien espaciadas bastan para borrar el cartel.
+M.TIMES = { { 0.8, "ui" }, { 2.6, "ui" } }
 
 local pending = {}
 
@@ -42,18 +42,10 @@ local function repaintStrip()
     end)
 end
 
-local function tick()
-    ticking = nil
-    pcall(hideBar)
-    UIManager:scheduleIn(0.5, repaintStrip)
-    M.start()
-end
-
--- Cada minuto, 2 segundos después de que cambie la hora.
+-- Oculta la barra nativa del Kindle solo al arrancar o despertar (sin timer
+-- cada minuto que despierte la CPU ni parpadee la pantalla durante la lectura).
 function M.start()
-    if ticking then return end
-    ticking = tick
-    UIManager:scheduleIn(62 - os.time() % 60, tick)
+    pcall(hideBar)
 end
 
 function M.cancel()
@@ -66,7 +58,6 @@ end
 function M.wake()
     M.cancel()
     pcall(hideBar)
-    M.start()
     for _, step in ipairs(M.TIMES) do
         local fn = function() UIManager:setDirty("all", step[2]) end
         pending[#pending + 1] = fn

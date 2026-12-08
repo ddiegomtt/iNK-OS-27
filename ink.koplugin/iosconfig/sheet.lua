@@ -23,30 +23,37 @@ local min, max = math.min, math.max
 
 local DIR = debug.getinfo(1, "S").source:match("^@(.*/)") or "./"
 if not DIR:match("^/") and not DIR:match("^%./") then DIR = "./" .. DIR end
-local FONT = DIR .. "fonts/Inter-Regular.otf"
+local FONT_REG = DIR .. "fonts/Inter-Regular.otf"
+local FONT_BOLD = DIR .. "fonts/Inter-SemiBold.otf"
 -- KOReader hasta v2026.07 antepone siempre "./fonts/" al nombre: una ruta
 -- "./plugins/..." no existe ahí y Font:getFace devuelve nil. Con "../" la ruta
 -- sale de fonts/ y sirve en las versiones antiguas y en las nuevas.
-local FONT_CANDIDATES = { FONT, "cfont" }
-if not DIR:match("^/") then
-    table.insert(FONT_CANDIDATES, 1, "../" .. (FONT:gsub("^%./", "")))
-end
-local font_name
-
--- Nunca devuelve nil: sin Inter se usa la letra de la interfaz.
-local function sheetFace(size)
-    if font_name then
-        local f = Font:getFace(font_name, size)
-        if f then return f end
+local function candidates(file)
+    local list = { file, "cfont" }
+    if not DIR:match("^/") then
+        table.insert(list, 1, "../" .. (file:gsub("^%./", "")))
     end
-    for _, name in ipairs(FONT_CANDIDATES) do
+    return list
+end
+local FONT_CANDIDATES = { [false] = candidates(FONT_REG), [true] = candidates(FONT_BOLD) }
+local font_name = {}
+
+-- Carga Inter-SemiBold real en lugar de negrita sintética (más nítido en E-Ink).
+-- Devuelve face, synthetic_bold.
+local function sheetFace(size, bold)
+    local key = bold and true or false
+    if font_name[key] then
+        local f = Font:getFace(font_name[key], size)
+        if f then return f, (key and font_name[key] == "cfont") end
+    end
+    for _, name in ipairs(FONT_CANDIDATES[key]) do
         local ok, f = pcall(Font.getFace, Font, name, size)
         if ok and f then
-            font_name = name
-            return f
+            font_name[key] = name
+            return f, (key and name == "cfont")
         end
     end
-    return Font:getFace("cfont", size)
+    return Font:getFace("cfont", size), key
 end
 local SIDE_MARGIN = 0.035       -- separación lateral (fracción del ancho de pantalla)
 
@@ -55,18 +62,21 @@ local function rgb(hex)
     return Blitbuffer.ColorRGB32(floor(hex / 65536) % 256, floor(hex / 256) % 256, hex % 256, 0xFF)
 end
 
+local cached_palette
 local function palette()
+    if cached_palette then return cached_palette end
     local color = Device:hasColorScreen()
-    return {
-        glass_top = 0xF4, glass_bottom = 0xEC,      -- degradado del panel (grises)
-        edge = rgb(0x8E8E8E), card = rgb(0xFFFFFF), rim = rgb(0xE2E2E2),
-        line    = rgb(0xDADADA), track = rgb(0xDDDDDD), pill = rgb(0xFFFFFF),
-        pilledge = rgb(0x8A8A8A), shadow = rgb(0xC4C4C4), chip = rgb(0xE2E2E2),
+    cached_palette = {
+        glass_top = 0xF6, glass_bottom = 0xEE,      -- degradado del panel (grises)
+        edge = rgb(0x969696), card = rgb(0xFFFFFF), rim = rgb(0xE2E2E2),
+        line    = rgb(0xDADADA), track = rgb(0xE0E0E0), pill = rgb(0xFFFFFF),
+        pilledge = rgb(0xC0C0C0), shadow = rgb(0xCCCCCC), chip = rgb(0xE2E2E2),
         white = rgb(0xFFFFFF), dark = rgb(0x1C1C1E), off = rgb(0xCCCCCC),
-        offedge = rgb(0xA8A8A8), close = rgb(0x3A3A3C),
-        on      = rgb(color and 0x34C759 or 0x3A3A3C),
-        accent  = rgb(color and 0x0A84FF or 0x3A3A3C),
+        offedge = rgb(0xC0C0C0), close = rgb(0x3A3A3C),
+        on      = rgb(color and 0x34C759 or 0x1C1C1E),
+        accent  = rgb(color and 0x0A84FF or 0x1C1C1E),
     }
+    return cached_palette
 end
 
 -- Nombre de cada pestaña según su icono
@@ -152,8 +162,9 @@ end
 -- Texto centrado verticalmente en cy; align: "left" (desde x) o "center" (en x)
 local function text(bb, str, x, cy, size, o)
     o = o or {}
+    local face, synth_bold = sheetFace(size, o.bold)
     local label = TextWidget:new{
-        text = str, face = sheetFace(size), bold = o.bold,
+        text = str, face = face, bold = synth_bold or nil,
         fgcolor = Blitbuffer.Color8(o.gray or 0x1C), max_width = o.max_width,
     }
     local s = label:getSize()
@@ -607,8 +618,8 @@ function Sheet:paintTo(bb, ox, oy)
     sheetShape(bb, x + t1, y + 3 * t1, w - 2 * t1, h - 3 * t1, r - t1,
         c.glass_top, c.glass_bottom)
 
-    -- asa, título grande y botón de cerrar
-    round(bb, x + floor((w - U(40)) / 2), y + U(8), U(40), U(5), U(5), c.offedge)
+    -- asa (iOS 27 Sheet: 58×4 pt a 6 pt del borde superior), título grande y botón de cerrar
+    round(bb, x + floor((w - U(58)) / 2), y + U(6), U(58), U(4), U(4), c.offedge)
     text(bb, TITLES[self.tab_icon] or _("Settings"), x + U(20), y + U(30), 17,
         { bold = true, max_width = w - U(90) })
     local d = U(34)

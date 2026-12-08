@@ -293,8 +293,12 @@ function M.installPatches(plugin_dir)
         local original = RT._getPageImage
         if not original then return end
         function RT:_getPageImage(...)
+            local prev = self.ui.ink_thumbnail
             self.ui.ink_thumbnail = true
-            return original(self, ...)
+            local ok, res = pcall(original, self, ...)
+            self.ui.ink_thumbnail = prev
+            if not ok then error(res) end
+            return res
         end
     end)
 

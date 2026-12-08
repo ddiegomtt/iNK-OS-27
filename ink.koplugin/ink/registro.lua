@@ -37,7 +37,7 @@ end
 M.path = path
 
 function M.enabled()
-    return G_reader_settings ~= nil and G_reader_settings:readSetting(KEY) ~= false
+    return G_reader_settings ~= nil and G_reader_settings:readSetting(KEY) == true
 end
 
 local function stamp()
@@ -118,23 +118,24 @@ local function memory()
     M.log("MEMORIA", "lua " .. lua .. " KB" .. (free and (", libre " .. free .. " MB") or ""))
 end
 
--- Un reloj de 2 s: si llega tarde, la pantalla estuvo ocupada ese rato.
+-- Un reloj de 5 s (solo cuando el diagnóstico está activado): detecta bloqueos.
+local BEAT_SECS = 5
 local function tick()
     ticking = nil
     if not M.on then return end
     local t = os.time()
     if last_beat then
-        local late = (t - last_beat - 2) * 1000
+        local late = (t - last_beat - BEAT_SECS) * 1000
         -- Una pausa muy larga es reposo, no un bloqueo.
-        if late >= 1500 and late < 20000 then
+        if late >= 2000 and late < 20000 then
             M.log("BLOQUEO", "~" .. late .. " ms. Antes: " .. table.concat(recent, " | "))
         end
     end
     last_beat = t
     M.minute = (M.minute or 0) + 1
-    if M.minute % 30 == 0 then memory() end
+    if M.minute % 24 == 0 then memory() end
     ticking = tick
-    UI():scheduleIn(2, tick)
+    UI():scheduleIn(BEAT_SECS, tick)
 end
 
 local hooked
@@ -164,6 +165,7 @@ function M.start(dir)
     plugin_dir = dir or plugin_dir
     M.on = M.enabled()
     if not M.on then return end
+    if ticking then return end
     pcall(hookLogger)
     local info = {}
     pcall(function() info[#info + 1] = "iNK " .. tostring((dofile(plugin_dir .. "_meta.lua") or {}).version) end)
@@ -175,10 +177,8 @@ function M.start(dir)
     M.log("EVENTO", "arranque " .. table.concat(info, " · "))
     memory()
     last_beat = os.time()
-    if not ticking then
-        ticking = tick
-        UI():scheduleIn(2, tick)
-    end
+    ticking = tick
+    UI():scheduleIn(BEAT_SECS, tick)
 end
 
 function M.stop()
@@ -194,7 +194,7 @@ function M.resume()
     M.event("despertar")
     if not ticking then
         ticking = tick
-        UI():scheduleIn(2, tick)
+        UI():scheduleIn(BEAT_SECS, tick)
     end
 end
 

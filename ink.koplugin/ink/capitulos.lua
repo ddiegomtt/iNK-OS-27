@@ -123,7 +123,7 @@ local function bannerClass()
     end
 
     function Banner:dismiss()
-        if not self.closed then uim():close(self, "ui", self.dimen) end
+        if not self.closed then uim():close(self) end
     end
 
     function Banner:onCloseWidget()
@@ -169,19 +169,41 @@ local function fileBanner(ui)
     M.notify(title, series, isComic(file))
 end
 
--- La entrada del índice en la que se acaba de entrar al pasar de `from` a `to`.
-local function entered(ui, from, to)
+-- Caché del índice principal por documento: evita recorrer todo el TOC con
+-- expresiones regulares en cada cambio de página.
+local toc_cache = { ui = nil, list = nil, total = 0 }
+
+local function clearTocCache()
+    toc_cache.ui, toc_cache.list, toc_cache.total = nil, nil, 0
+end
+
+local function mainChapters(ui)
+    if toc_cache.ui == ui and toc_cache.list then return toc_cache.list, toc_cache.total end
     ui.toc:fillToc()
     local toc = ui.toc.toc or {}
-    local at, index, total = nil, 0, 0
+    local list, total = {}, 0
     for _, e in ipairs(toc) do
         local main = (e.depth or 1) == 1 or M.parseTitle(e.title or "") ~= nil
         if main then
             total = total + 1
-            if e.page > from and e.page <= to then at, index = e, total end
+            list[total] = { page = e.page, title = e.title, index = total }
         end
     end
-    return at, index, total
+    toc_cache.ui, toc_cache.list, toc_cache.total = ui, list, total
+    return list, total
+end
+
+-- La entrada del índice en la que se acaba de entrar al pasar de `from` a `to`.
+local function entered(ui, from, to)
+    local list, total = mainChapters(ui)
+    local at = nil
+    for i = 1, total do
+        local e = list[i]
+        if e.page > from and e.page <= to then at = e end
+        if e.page > to then break end
+    end
+    if not at then return nil, 0, total end
+    return at, at.index, total
 end
 
 function M.page(ui, page)
@@ -208,9 +230,13 @@ function M.page(ui, page)
 end
 
 -- Cambió la paginación (letra, márgenes): los números de antes no valen.
-function M.rerendered() M.prev = nil end
+function M.rerendered()
+    M.prev = nil
+    clearTocCache()
+end
 
 function M.ready(ui, plugin_dir)
+    clearTocCache()
     M.ui, M.plugin_dir = ui, plugin_dir
     M.prev = try(nil, function() return ui:getCurrentPage() end)
     local pending = M.pending
